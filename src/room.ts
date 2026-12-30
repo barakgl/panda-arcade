@@ -1,4 +1,5 @@
 import games from "arcade-games";
+import { names, opponent } from "./crew/roster";
 import {
   clean,
   type Phase,
@@ -38,7 +39,15 @@ export class Room {
   join(id: string, look: Look) {
     if (this.phase !== "LOBBY" || this.people.size >= 8 || this.people.has(id))
       return false;
-    this.people.set(id, { ...clean(look), id, score: 0, online: true });
+    const pick = clean(look);
+    if ([...this.people.values()].some((p) => p.who === pick.who)) {
+      const free = names.findIndex(
+        (_, i) => ![...this.people.values()].some((p) => p.who === i + 1),
+      );
+      if (pick.name === names[pick.who - 1]) pick.name = names[free];
+      pick.who = free + 1;
+    }
+    this.people.set(id, { ...pick, id, score: 0, online: true });
     if (!this.host) this.host = id;
     return true;
   }
@@ -134,7 +143,7 @@ export class Room {
     this.roster = [...this.people.values()];
     if (this.roster.length === 1)
       this.roster.push({
-        ...clean({ name: "Mochi", hat: 2, scarf: 4, fur: 1 }),
+        ...clean({ ...opponent(this.roster[0].who), scarf: 4 }),
         id: "bot",
         online: true,
         score: 0,

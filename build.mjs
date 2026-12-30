@@ -1,4 +1,12 @@
 import { build } from "esbuild";
+import { existsSync } from "node:fs";
+const privateRoster =
+  existsSync("private/friends.js") && !process.env.DEMO_CAST;
+console.log(
+  privateRoster
+    ? "Using private local roster. Do not publish dist."
+    : "Using demo cast",
+);
 import { mkdir, copyFile, readdir, writeFile } from "node:fs/promises";
 await mkdir("dist", { recursive: true });
 const folders = (await readdir("src/games", { withFileTypes: true }))
@@ -10,6 +18,12 @@ if (folders.some((f) => !/^[a-z0-9-]+$/.test(f)))
 const registry = {
   name: "games",
   setup(b) {
+    if (privateRoster)
+      b.onLoad({ filter: /[\\/]crew[\\/]friends\.js$/ }, async () => ({
+        contents: await (
+          await import("node:fs/promises")
+        ).readFile("private/friends.js", "utf8"),
+      }));
     b.onResolve({ filter: /^arcade-games$/ }, () => ({
       path: "registry",
       namespace: "arcade",
@@ -45,6 +59,7 @@ for (const [name, platform] of [
     platform,
     format: "esm",
     bundle: true,
+    define: { PRIVATE_CAST: JSON.stringify(privateRoster) },
     plugins: [registry],
     packages: platform === "node" ? "external" : undefined,
     minify: platform === "browser",

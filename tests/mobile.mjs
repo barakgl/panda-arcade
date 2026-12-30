@@ -35,6 +35,14 @@ try {
   await p.waitForTimeout(700);
   await screenshot(p, "home");
   await p.tap("#edit");
+  const cast = p.locator("#cast button");
+  assert.equal(await cast.count(), 9);
+  for (let i = 0; i < 9; i++) {
+    await cast.nth(i).tap();
+    await p.waitForTimeout(100);
+    assert.equal(await p.inputValue("#rename"), await cast.nth(i).innerText());
+  }
+  await cast.nth(3).tap();
   await p.tap("#choices button:nth-child(2)");
   await screenshot(p, "builder");
   await p.tap("#save");
@@ -48,8 +56,16 @@ try {
   await p.waitForTimeout(500);
   await screenshot(p, "lobby");
   await screenshot(q, "guest");
+  const avatar = await q
+    .locator("#list .player img")
+    .last()
+    .getAttribute("alt");
   await q.reload();
   await q.waitForSelector("#list .player:nth-child(2)");
+  assert.equal(
+    await q.locator("#list .player img").last().getAttribute("alt"),
+    avatar,
+  );
   assert.equal(await q.locator("#list .player").count(), 2);
   for (let i = 0; i < 3; i++) {
     await p.tap("#start");

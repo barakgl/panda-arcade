@@ -1,8 +1,8 @@
 # Panda Arcade
 
-A Three.js party game for 1–8 players on one network or an online room. The first playable game is **Bamboo Bump**. Stay on a shrinking raft and dash into your rivals. Play solo against Mochi or invite friends. Palm Lagoon, Mango Rush and Frost Float change the pace and traction.
+A Three.js party game for 1–8 players on one network or an online room. The first playable game is **Bamboo Bump**. Stay on a shrinking raft and dash into your rivals. Play solo against another member of the cast or invite friends. Palm Lagoon, Mango Rush and Frost Float change the pace and traction.
 
-<img src="docs/home.png" width="235" alt="Custom panda and room controls"> <img src="docs/portrait.png" width="235" alt="Bamboo Bump with touch controls">
+<img src="docs/home.png" width="235" alt="Cardboard player and room controls"> <img src="docs/portrait.png" width="235" alt="Bamboo Bump with touch controls">
 
 ## Quick start
 
@@ -15,7 +15,7 @@ npm test
 npm start
 ```
 
-Open [localhost:8787](http://localhost:8787). Pick a name and tap **Dress up**. Create a room and tap the QR image to enlarge it. Friends can scan it or visit the same host and enter the four letters. The host starts voting. An arrow and white ring mark your panda. Drag the left stick to move and tap Dash while moving. Desktop controls use arrow keys and Space. Last panda standing wins a trophy. If time runs out, closest to the centre wins.
+Open [localhost:8787](http://localhost:8787). Tap **Choose character** to pick a cardboard player, outfit, hat and scarf. You can use a nickname. Create a room and tap the QR image to enlarge it. Friends can scan it or visit the same host and enter the four letters. The host starts voting. An arrow and white ring mark your player. Drag the left stick to move and tap Dash while moving. Desktop controls use arrow keys and Space. Last player standing wins a trophy. If time runs out, closest to the centre wins.
 
 ### Hotspot and Wi-Fi
 
@@ -33,10 +33,10 @@ Rooms and scores are ephemeral. A refresh in the same tab resumes a seat for 40 
 
 - src/server.ts handles HTTP, LAN URLs, WebSocket sessions, heartbeat and local feedback.
 - src/room.ts runs the authoritative state machine, barriers, votes and trophy awards. Physics advances at 60 Hz. Clients send changed controls at up to 25 Hz and interpolate snapshots.
-- src/GameHost.ts owns the single renderer, dynamic pixel ratio, context recovery and scene lifetime. src/assets.ts caches bear meshes and adapts hat profiles from Panda Race. src/audio.js reuses its Web Audio effects.
+- src/GameHost.ts owns the single renderer, dynamic pixel ratio, context recovery and scene lifetime. src/assets.ts uses the Panda Race cardboard heads, clothing and skinned runner rig. src/audio.js reuses its Web Audio effects.
 - src/games/bamboo-bump is the reference plugin. See [Contributing](CONTRIBUTING.md) for the module contract.
 
-Panda Race integration, Brawl and Football are future increments. No personal character data or Android signing material is included.
+Panda Race integration, Brawl and Football are future increments. The public build includes fictional examples. To use your own Panda Race cast locally, place its friends.js in the ignored private/ directory and rebuild. The game includes that roster in the client served to everyone with access to the host. Personal builds default to localhost. Anyone with access to a shared game server can retrieve the full character data. Set DEMO_CAST=1 before building for public hosting. Never publish dist or screenshots from a personal build.
 
 ## License
 

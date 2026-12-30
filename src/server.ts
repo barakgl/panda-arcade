@@ -4,7 +4,9 @@ import { randomBytes, randomInt } from "node:crypto";
 import { readFileSync, appendFile } from "node:fs";
 import { WebSocketServer, WebSocket } from "ws";
 import { Room, STEP } from "./room";
+declare const PRIVATE_CAST: boolean;
 const port = Number(process.env.PORT || 8787);
+const bind = process.env.BIND || (PRIVATE_CAST ? "127.0.0.1" : "0.0.0.0");
 const addresses = Object.values(networkInterfaces())
   .flat()
   .filter((i) => i?.family === "IPv4" && !i.internal)
@@ -20,7 +22,9 @@ const rank = (ip: string) =>
 addresses.sort((a, b) => rank(a) - rank(b));
 const origin = process.env.PUBLIC_URL
   ? new URL(process.env.PUBLIC_URL).origin
-  : "";
+  : bind === "127.0.0.1"
+    ? "http://127.0.0.1:" + port
+    : "";
 const files = new Map(
   ["index.html", "client.js", "style.css", "THREE-LICENSE.txt"].map((f) => [
     "/" + f,
@@ -230,7 +234,7 @@ setInterval(() => {
       }
     }
 }, 10000);
-server.listen(port, process.env.BIND || "0.0.0.0", () =>
+server.listen(port, bind, () =>
   console.log(
     "Panda Arcade",
     origin || addresses.map((ip) => "http://" + ip + ":" + port).join(" "),

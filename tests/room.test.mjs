@@ -86,3 +86,16 @@ test("bounded profile and capacity", () => {
   for (let i = 0; i < 6; i++) assert.ok(r.join(String(i), {}));
   assert.equal(r.join("extra", {}), false);
 });
+test("cardboard cast is bounded, distinct on join and stays on reconnect", () => {
+  const room = new Room();
+  room.join("a", { who: 9, suit: 3, hat: 4, scarf: 5 });
+  room.join("b", { who: 9 });
+  assert.notEqual(room.people.get("b").who, 9);
+  room.connect("a", false);
+  room.connect("a", true);
+  const { who, suit, hat, scarf } = room.people.get("a");
+  assert.deepEqual([who, suit, hat, scarf], [9, 3, 4, 5]);
+  room.handle("a", packet(room, "look", { look: { who: 42, suit: -1 } }));
+  assert.equal(room.people.get("a").who, 1);
+  assert.equal(room.people.get("a").suit, 0);
+});

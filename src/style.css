@@ -576,3 +576,105 @@ body.game #stage {
     transition: none !important;
   }
 }
+#cast {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0 0 12px;
+}
+#cast button {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #eaf6ff;
+  border: 2px solid #b7cedb;
+  border-radius: 13px;
+  padding: 2px;
+  min-height: 42px;
+  font-size: 13px;
+  box-shadow: none;
+}
+#cast button[aria-pressed="true"] {
+  background: #ffdf53;
+  border-color: var(--ink);
+  box-shadow: 0 2px var(--ink);
+}
+#cast img {
+  width: 36px;
+  height: 36px;
+}
+.player img {
+  width: 29px;
+  height: 29px;
+}
+.player {
+  padding: 3px 8px;
+}
+#wardrobe {
+  padding: 14px 18px;
+}
+#wardrobe h2 {
+  margin-top: 0;
+}
+#wardrobe #choices button {
+  min-height: 36px;
+  padding: 4px 12px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+#wardrobe #save {
+  min-height: 40px;
+  font-size: 17px;
+}
+#wardrobe #rename {
+  font-size: 16px;
+}
+body:has(#wardrobe[open]) #edit {
+  visibility: hidden;
+}
+@media (orientation: portrait) {
+  body:has(#wardrobe[open]) #panel {
+    height: min(440px, 54dvh);
+  }
+  body:has(#wardrobe[open]) h1 {
+    display: none;
+  }
+  #wardrobe {
+    margin-bottom: 10px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #wardrobe {
+    width: 44vw;
+    margin-right: 4vw;
+    padding: 8px 12px;
+  }
+  #wardrobe #choices button {
+    min-height: 30px;
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  #cast button {
+    min-height: 32px;
+  }
+  #cast img {
+    width: 28px;
+    height: 28px;
+  }
+  #cast {
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  #wardrobe #rename {
+    margin-bottom: 5px;
+  }
+}
+@media (max-width: 370px) {
+  #cast button {
+    font-size: 11px;
+  }
+  #cast img {
+    width: 28px;
+    height: 28px;
+  }
+}

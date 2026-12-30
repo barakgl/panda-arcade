@@ -121,8 +121,8 @@ function create(): GameModule<Frame> {
       });
       const circle = new T.CircleGeometry(0.5, 24);
       const rigs = players.map((p) => {
-        const g = assets.panda(p);
-        g.scale.setScalar(0.81);
+        const g = assets.character(p);
+        g.scale.set(1.23, 1.13, 1.16);
         scene.add(g);
         const dark = new T.Mesh(circle, shadow);
         dark.rotation.x = -Math.PI / 2;
@@ -186,17 +186,21 @@ function create(): GameModule<Frame> {
           const a = first ? 1 : 1 - Math.exp(-dt * 22);
           const dx = p.x - g.position.x,
             dz = p.z - g.position.z;
-          if (Math.hypot(dx, dz) > 0.04 && !first)
-            g.rotation.y = Math.atan2(dx, dz);
+          const speed = first ? 0 : Math.hypot(dx, dz);
+          g.rotation.y +=
+            ((speed > 0.04 ? Math.atan2(dx, Math.abs(dz) + 0.05) * 0.48 : 0) -
+              g.rotation.y) *
+            a;
+          g.userData.animate(speed, dt);
           g.position.x += dx * a;
           g.position.z += dz * a;
           g.position.y = 0.24 + Math.abs(Math.sin(clock * 8 + i)) * 0.075;
-          g.rotation.x = p.burst ? 0.46 : 0;
+          g.rotation.x = p.burst ? 0.14 : 0;
           if (p.id === net.me) {
             arrow.visible = p.alive;
             arrow.position.set(
               g.position.x,
-              2.5 + Math.sin(clock * 5) * 0.12,
+              3.23 + Math.sin(clock * 5) * 0.12,
               g.position.z,
             );
           }

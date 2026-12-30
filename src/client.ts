@@ -1,7 +1,8 @@
 import qr from "qrcode-generator";
 import games from "arcade-games";
 import { GameHost } from "./GameHost";
-import { createAssets } from "./assets";
+import { createAssets, portrait } from "./assets";
+import { names, suits, hats, opponent } from "./crew/roster";
 import { clean, palette, type Player, type Input } from "./types";
 import type { Room } from "./room";
 import * as sound from "./audio.js";
@@ -18,10 +19,7 @@ const choices = games.flatMap((plugin) =>
 );
 const params = new URLSearchParams(location.search);
 let look = clean(
-  JSON.parse(localStorage.getItem("panda") || "null") || {
-    name: "Panda",
-    hat: 1,
-  },
+  JSON.parse(localStorage.getItem("arcade-player") || "null") || { who: 1 },
 );
 let ws: WebSocket | undefined,
   state: State | undefined,
@@ -188,7 +186,7 @@ function home() {
 function enter(key: string) {
   if (ws && ws.readyState < 2) return;
   look = clean({ ...look, name: field("name").value });
-  localStorage.setItem("panda", JSON.stringify(look));
+  localStorage.setItem("arcade-player", JSON.stringify(look));
   code = key;
   token = key ? sessionStorage.getItem("seat:" + code) || "" : "";
   connect();
@@ -223,12 +221,27 @@ button("send").onclick = () => {
 };
 let before = look;
 const styles = {
-  fur: ["Ink", "Cocoa", "Blueberry", "Mint"],
-  hat: ["Bare", "Bobble", "Beret", "Chef"],
-  face: ["Bright", "Sleepy", "Surprised"],
+  suit: suits,
+  hat: hats,
   scarf: ["Cherry", "Mint", "Grape", "Lemon", "Blue", "Rose", "Lime", "Mango"],
 };
 function wardrobe() {
+  el("cast").replaceChildren();
+  names.forEach((name, i) => {
+    const b = document.createElement("button");
+    b.append(portrait(i + 1), name);
+    b.setAttribute("aria-pressed", String(look.who === i + 1));
+    b.onclick = () => {
+      const input = field("rename");
+      if (!input.value.trim() || input.value === names[look.who - 1])
+        input.value = name;
+      look = { ...look, who: i + 1 };
+      preview();
+      wardrobe();
+      sound.tone(510, 0.09, "triangle");
+    };
+    el("cast").append(b);
+  });
   el("choices").replaceChildren();
   for (const k of Object.keys(styles) as (keyof typeof styles)[]) {
     const b = document.createElement("button");
@@ -259,7 +272,7 @@ dialog("wardrobe").oncancel = () => {
 button("save").onclick = () => {
   look = clean({ ...look, name: field("rename").value });
   field("name").value = look.name;
-  localStorage.setItem("panda", JSON.stringify(look));
+  localStorage.setItem("arcade-player", JSON.stringify(look));
   send({ t: "look", look });
   dialog("wardrobe").close();
 };
@@ -280,6 +293,7 @@ function list(id: string, players: Player[], rank = false) {
     dot.className = "dot";
     dot.style.background = palette[p.scarf];
     row.append(
+      portrait(p.who),
       dot,
       (rank ? i + 1 + ". " : "") +
         p.name +
@@ -358,7 +372,7 @@ function render(s: State) {
       s.host !== me
         ? "Waiting for host…"
         : s.players.length === 1
-          ? "Play vs Mochi ➜"
+          ? "Play vs " + opponent(s.players[0].who).name + " ➜"
           : "Start vote ➜",
     );
   } else if (s.phase === "VOTING") {

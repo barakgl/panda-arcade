@@ -1,9 +1,10 @@
 import type * as T from "three";
+import { names, suits, hats } from "./crew/roster";
 export type Look = {
   name: string;
-  fur: number;
+  who: number;
   hat: number;
-  face: number;
+  suit: number;
   scarf: number;
 };
 export type Player = Look & {
@@ -31,7 +32,7 @@ export interface Context {
   repeat(fn: () => void, ms: number): void;
 }
 export interface SharedAssets {
-  panda: (look: Look) => T.Group;
+  character: (look: Look) => T.Group;
   shared: Set<object>;
   impact: (power: number) => void;
 }
@@ -73,16 +74,17 @@ export const palette = [
 export function clean(raw: Partial<Look> | null | undefined): Look {
   const index = (v: unknown, n: number) =>
     typeof v === "number" && Number.isInteger(v) && v >= 0 && v < n ? v : 0;
+  const who = index(raw?.who, names.length + 1) || 1;
   return {
     name:
       typeof raw?.name === "string"
         ? Array.from(raw.name.replace(/[\p{C}<>]/gu, "").trim())
             .slice(0, 14)
-            .join("") || "Panda"
-        : "Panda",
-    fur: index(raw?.fur, 4),
-    hat: index(raw?.hat, 4),
-    face: index(raw?.face, 3),
+            .join("") || names[who - 1]
+        : names[who - 1],
+    who,
+    hat: index(raw?.hat, hats.length),
+    suit: index(raw?.suit, suits.length),
     scarf: index(raw?.scarf, 8),
   };
 }

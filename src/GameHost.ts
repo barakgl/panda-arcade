@@ -170,10 +170,10 @@ export class GameHost {
     this.clear();
     this.camera.position.set(0, 1, 8);
     this.camera.lookAt(0, 0, 0);
-    const panda = this.assets.panda(p);
-    panda.name = "hero";
-    panda.scale.setScalar(1.42);
-    this.scene.add(panda);
+    const actor = this.assets.character(p);
+    actor.name = "hero";
+    actor.scale.setScalar(p.hat ? 1.5 : 1.66);
+    this.scene.add(actor);
     this.resize();
   }
   start(game: GameModule, room: NetRoom, players: Player[], config: Option) {
