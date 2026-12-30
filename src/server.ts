@@ -1,0 +1,240 @@
+import { createServer } from "node:http";
+import { networkInterfaces } from "node:os";
+import { randomBytes, randomInt } from "node:crypto";
+import { readFileSync, appendFile } from "node:fs";
+import { WebSocketServer, WebSocket } from "ws";
+import { Room, STEP } from "./room";
+const port = Number(process.env.PORT || 8787);
+const addresses = Object.values(networkInterfaces())
+  .flat()
+  .filter((i) => i?.family === "IPv4" && !i.internal)
+  .map((i) => i!.address);
+const rank = (ip: string) =>
+  ip.startsWith("192.168.")
+    ? 0
+    : ip.startsWith("10.")
+      ? 1
+      : ip.startsWith("172.")
+        ? 2
+        : 3;
+addresses.sort((a, b) => rank(a) - rank(b));
+const origin = process.env.PUBLIC_URL
+  ? new URL(process.env.PUBLIC_URL).origin
+  : "";
+const files = new Map(
+  ["index.html", "client.js", "style.css", "THREE-LICENSE.txt"].map((f) => [
+    "/" + f,
+    readFileSync(new URL(f, import.meta.url)),
+  ]),
+);
+const server = createServer((req, res) => {
+  const path = req.url?.split("?")[0] || "/",
+    body = files.get(path === "/" ? "/index.html" : path);
+  if (!body) {
+    res.writeHead(404).end();
+    return;
+  }
+  res
+    .writeHead(200, {
+      "Content-Type":
+        (path.endsWith(".js")
+          ? "application/javascript"
+          : path.endsWith(".css")
+            ? "text/css"
+            : path.endsWith(".txt")
+              ? "text/plain"
+              : "text/html") + "; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    })
+    .end(body);
+});
+const wss = new WebSocketServer({
+  server,
+  path: "/ws",
+  maxPayload: 2048,
+  perMessageDeflate: false,
+});
+type Client = {
+  ws: WebSocket;
+  room: Room;
+  code: string;
+  id: string;
+  token: string;
+  alive: boolean;
+  lastIdea: number;
+  lastState?: string;
+};
+const rooms = new Map<string, Room>(),
+  sessions = new Map<string, Client>();
+function send(ws: WebSocket, m: unknown) {
+  if (ws.readyState === 1 && ws.bufferedAmount < 65536)
+    ws.send(JSON.stringify(m));
+}
+const code = () =>
+  Array.from(
+    { length: 4 },
+    () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[randomInt(24)],
+  ).join("");
+wss.on("connection", (ws, req) => {
+  if (
+    req.headers.origin &&
+    req.headers.origin !== origin &&
+    req.headers.origin !== "http://" + req.headers.host &&
+    req.headers.origin !== "https://" + req.headers.host
+  ) {
+    ws.close(1008);
+    return;
+  }
+  let c: Client | undefined,
+    tick = Date.now(),
+    count = 0;
+  const timeout = setTimeout(() => {
+    if (!c) ws.terminate();
+  }, 10000);
+  ws.on("error", () => ws.terminate());
+  ws.on("pong", () => {
+    if (c) c.alive = true;
+  });
+  ws.on("close", () => {
+    clearTimeout(timeout);
+    if (c?.ws === ws) c.room.connect(c.id, false);
+  });
+  ws.on("message", (raw) => {
+    if (Date.now() - tick >= 1000) {
+      tick = Date.now();
+      count = 0;
+    }
+    if (++count > 60) {
+      ws.close(1008);
+      return;
+    }
+    let m;
+    try {
+      m = JSON.parse(raw.toString());
+    } catch {
+      return;
+    }
+    if (!m || typeof m.t !== "string") return;
+    const error = (message: string) => send(ws, { error: message });
+    if (!c) {
+      if (m.t !== "join") return;
+      let key = String(m.code || "").toUpperCase();
+      const old = sessions.get(m.token);
+      if (m.token && (!old || old.code !== key || !old.room.people.has(old.id)))
+        return error("Seat expired. Join again.");
+      if (old) {
+        const previous = old.ws;
+        c = old;
+        c.ws = ws;
+        c.alive = true;
+        previous.close(4001);
+        c.room.connect(c.id, true);
+      } else {
+        if (!key) {
+          if (rooms.size >= 128) return error("Host is full");
+          do {
+            key = code();
+          } while (rooms.has(key));
+          rooms.set(key, new Room());
+        }
+        const room = rooms.get(key);
+        if (!room) return error("Check your room code");
+        const id = randomBytes(6).toString("hex"),
+          token = randomBytes(24).toString("hex");
+        if (!room.join(id, m.look))
+          return error("Room full or playing. Try again in the lobby.");
+        c = { id, room, ws, code: key, token, alive: true, lastIdea: 0 };
+        sessions.set(token, c);
+      }
+      const base =
+        origin ||
+        (/^localhost:|^127[.]0[.]0[.]1:/.test(req.headers.host || "")
+          ? "http://" + (addresses[0] || "localhost") + ":" + port
+          : "http://" + req.headers.host);
+      send(ws, {
+        welcome: true,
+        id: c.id,
+        token: c.token,
+        code: key,
+        look: c.room.people.get(c.id),
+        url: base + "/?room=" + key,
+      });
+      send(ws, c.room.state());
+      return;
+    }
+    if (c.ws !== ws) return;
+    if (m.t === "sync") {
+      send(ws, c.room.state());
+      return;
+    }
+    if (m.t === "idea" && typeof m.text === "string" && m.text.trim()) {
+      if (Date.now() - c.lastIdea < 10000)
+        return send(ws, { notice: "Wait ten seconds between ideas." });
+      c.lastIdea = Date.now();
+      appendFile(
+        "suggestions.jsonl",
+        JSON.stringify({ at: new Date(), idea: m.text.trim().slice(0, 500) }) +
+          "\n",
+        { mode: 0o600 },
+        (e) =>
+          send(ws, {
+            notice: e ? "Could not save idea" : "Idea saved on host!",
+          }),
+      );
+      return;
+    }
+    c.room.handle(c.id, m);
+  });
+});
+let last = performance.now(),
+  acc = 0,
+  net = 0;
+setInterval(() => {
+  const now = performance.now();
+  acc += Math.min(0.2, (now - last) / 1000);
+  last = now;
+  while (acc >= STEP) {
+    for (const r of rooms.values()) r.tick(STEP);
+    acc -= STEP;
+  }
+  if (now - net < 49) return;
+  net = now;
+  for (const [key, r] of rooms)
+    if (!r.people.size) {
+      r.game?.dispose();
+      rooms.delete(key);
+    }
+  const frames = new Map<Room, string>();
+  for (const [token, c] of sessions) {
+    if (!c.room.people.has(c.id)) {
+      sessions.delete(token);
+      continue;
+    }
+    if (c.ws.readyState !== 1 || c.ws.bufferedAmount >= 65536) continue;
+    if (!frames.has(c.room)) frames.set(c.room, JSON.stringify(c.room.state()));
+    const payload = frames.get(c.room)!;
+    if (payload !== c.lastState) {
+      c.ws.send(payload);
+      c.lastState = payload;
+    }
+  }
+}, 8);
+setInterval(() => {
+  for (const c of sessions.values())
+    if (c.ws.readyState === 1) {
+      if (!c.alive) c.ws.terminate();
+      else {
+        c.alive = false;
+        c.ws.ping();
+      }
+    }
+}, 10000);
+server.listen(port, process.env.BIND || "0.0.0.0", () =>
+  console.log(
+    "Panda Arcade",
+    origin || addresses.map((ip) => "http://" + ip + ":" + port).join(" "),
+    "local port",
+    port,
+  ),
+);

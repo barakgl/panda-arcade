@@ -1,0 +1,507 @@
+import qr from "qrcode-generator";
+import games from "arcade-games";
+import { GameHost } from "./GameHost";
+import { createAssets } from "./assets";
+import { clean, palette, type Player, type Input } from "./types";
+import type { Room } from "./room";
+import * as sound from "./audio.js";
+type State = ReturnType<Room["state"]>;
+const el = (id: string) => document.getElementById(id)!;
+const button = (id: string) => el(id) as HTMLButtonElement;
+const field = (id: string) => el(id) as HTMLInputElement;
+const dialog = (id: string) => el(id) as HTMLDialogElement;
+const text = (id: string, v: string) => {
+  if (el(id).textContent !== v) el(id).textContent = v;
+};
+const choices = games.flatMap((plugin) =>
+  plugin.options.map((o) => ({ ...o, plugin })),
+);
+const params = new URLSearchParams(location.search);
+let look = clean(
+  JSON.parse(localStorage.getItem("panda") || "null") || {
+    name: "Panda",
+    hat: 1,
+  },
+);
+let ws: WebSocket | undefined,
+  state: State | undefined,
+  me = "",
+  url = "",
+  retry = 0,
+  toast = 0,
+  active = "",
+  lost = false;
+let code = params.get("room")?.toUpperCase() || "",
+  token = sessionStorage.getItem("seat:" + code) || "";
+let x = 0,
+  z = 0,
+  dash = 0,
+  stick: number | undefined,
+  last = "",
+  sent = 0;
+const keys = new Set<string>();
+function notify(message: string) {
+  clearTimeout(toast);
+  elNotice().hidden = false;
+  elNotice().textContent = message;
+  toast = window.setTimeout(() => (elNotice().hidden = true), 3200);
+}
+const elNotice = () => document.querySelector("output")!;
+const host = new GameHost(
+  el("canvas") as HTMLCanvasElement,
+  createAssets(),
+  (paused) => {
+    lost = paused;
+    if (paused) {
+      neutral();
+      notify("Graphics paused. Reconnecting…");
+    } else {
+      sync();
+      notify("Graphics restored");
+    }
+  },
+);
+function memory() {
+  if (params.has("debug"))
+    console.info("Lobby memory", JSON.stringify(host.renderer.info.memory));
+}
+function preview(p?: Player) {
+  host.preview(p ?? { ...look, id: me, score: 0, online: true });
+}
+preview();
+field("name").value = look.name;
+field("code").value = code;
+sound.mute(localStorage.getItem("muted") === "true");
+function showMute() {
+  text("sound", sound.isMuted() ? "×" : "♪");
+}
+showMute();
+window.addEventListener(
+  "pointerdown",
+  () => {
+    sound.unlock();
+  },
+  { capture: true },
+);
+button("sound").onclick = () => {
+  sound.mute(!sound.isMuted());
+  showMute();
+  localStorage.setItem("muted", String(sound.isMuted()));
+  sound.tone(660);
+};
+button("full").onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen)
+    document.documentElement
+      .requestFullscreen()
+      .catch(() => notify("Rotate your phone for a wider view"));
+  else notify("Rotate your phone for a wider view");
+};
+function send(m: object) {
+  if (ws?.readyState === 1 && ws.bufferedAmount < 4096)
+    ws.send(JSON.stringify({ ...m, roundId: state?.roundId, rev: state?.rev }));
+}
+function connect() {
+  if (ws && ws.readyState < 2) return;
+  clearTimeout(retry);
+  const socket = (ws = new WebSocket(
+    (location.protocol === "https:" ? "wss://" : "ws://") +
+      location.host +
+      "/ws",
+  ));
+  socket.onopen = () => send({ t: "join", code, token, look });
+  socket.onmessage = (e) => {
+    if (ws !== socket) return;
+    const m = JSON.parse(e.data);
+    if (m.notice) return notify(m.notice);
+    if (m.error) {
+      notify(m.error);
+      sessionStorage.removeItem("seat:" + code);
+      token = "";
+      socket.onclose = null;
+      socket.close();
+      home();
+      return;
+    }
+    if (m.welcome) {
+      if (state?.phase === "LOADING") readyRev = -1;
+      if (m.look) {
+        look = clean(m.look);
+        field("name").value = look.name;
+      }
+      me = m.id;
+      code = m.code;
+      url = m.url;
+      token = m.token;
+      sessionStorage.setItem("seat:" + code, token);
+      history.replaceState(
+        null,
+        "",
+        "?room=" + code + (params.has("debug") ? "&debug" : ""),
+      );
+      const image = qr(0, "M");
+      image.addData(url);
+      image.make();
+      for (const id of ["qr", "bigqr"])
+        el(id).innerHTML = image.createSvgTag({
+          cellSize: 5,
+          margin: 20,
+          scalable: true,
+        });
+      text("url", url);
+      text("room", code);
+      return;
+    }
+    render(m);
+  };
+  socket.onclose = (e) => {
+    if (ws !== socket) return;
+    neutral();
+    if (e.code === 4001) {
+      token = "";
+      home();
+      notify("Seat opened in another tab");
+      return;
+    }
+    if (!token) {
+      home();
+      notify("Could not reach the host");
+      return;
+    }
+    notify("Trying to reconnect…");
+    retry = window.setTimeout(connect, 1200);
+  };
+}
+function sync() {
+  if (ws?.readyState === 1 && me) send({ t: "sync" });
+  else if (token) connect();
+}
+function home() {
+  state = undefined;
+  me = "";
+  active = "";
+  readyRev = -1;
+  document.body.classList.remove("game");
+  panel("home");
+  preview();
+}
+function enter(key: string) {
+  if (ws && ws.readyState < 2) return;
+  look = clean({ ...look, name: field("name").value });
+  localStorage.setItem("panda", JSON.stringify(look));
+  code = key;
+  token = key ? sessionStorage.getItem("seat:" + code) || "" : "";
+  connect();
+}
+button("create").onclick = () => enter("");
+el("join").onsubmit = (e) => {
+  e.preventDefault();
+  const key = field("code").value.trim().toUpperCase();
+  if (!/^[A-Z]{4}$/.test(key)) return notify("Enter four letters");
+  enter(key);
+};
+button("start").onclick = () => send({ t: "start" });
+button("share").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(url);
+    notify("Link copied");
+  } catch {
+    dialog("scan").showModal();
+  }
+};
+button("qr").onclick = () => dialog("scan").showModal();
+button("close").onclick = () => dialog("scan").close();
+button("suggest").onclick = () => dialog("idea").showModal();
+button("cancel").onclick = () => dialog("idea").close();
+button("send").onclick = () => {
+  const box = document.querySelector("textarea")!;
+  if (box.value.trim()) {
+    send({ t: "idea", text: box.value });
+    box.value = "";
+    dialog("idea").close();
+  }
+};
+let before = look;
+const styles = {
+  fur: ["Ink", "Cocoa", "Blueberry", "Mint"],
+  hat: ["Bare", "Bobble", "Beret", "Chef"],
+  face: ["Bright", "Sleepy", "Surprised"],
+  scarf: ["Cherry", "Mint", "Grape", "Lemon", "Blue", "Rose", "Lime", "Mango"],
+};
+function wardrobe() {
+  el("choices").replaceChildren();
+  for (const k of Object.keys(styles) as (keyof typeof styles)[]) {
+    const b = document.createElement("button");
+    b.textContent = k.toUpperCase();
+    const value = document.createElement("span");
+    value.textContent = styles[k][look[k]] + " ›";
+    b.append(value);
+    b.onclick = () => {
+      look = { ...look, [k]: (look[k] + 1) % styles[k].length };
+      preview();
+      wardrobe();
+      sound.tone(470, 0.08, "sine");
+    };
+    el("choices").append(b);
+  }
+}
+button("edit").onclick = () => {
+  before = look;
+  field("rename").value = field("name").value;
+  wardrobe();
+  dialog("wardrobe").showModal();
+  field("rename").blur();
+};
+dialog("wardrobe").oncancel = () => {
+  look = before;
+  preview();
+};
+button("save").onclick = () => {
+  look = clean({ ...look, name: field("rename").value });
+  field("name").value = look.name;
+  localStorage.setItem("panda", JSON.stringify(look));
+  send({ t: "look", look });
+  dialog("wardrobe").close();
+};
+function panel(view: string) {
+  for (const id of ["lobby", "home", "results", "vote", "hud"])
+    el(id).hidden = id !== view;
+  el("edit").hidden = !["home", "lobby"].includes(view);
+  document.body.classList.toggle("game", view === "hud");
+  host.resize();
+}
+function list(id: string, players: Player[], rank = false) {
+  el(id).replaceChildren();
+  players.forEach((p, i) => {
+    const row = document.createElement("div"),
+      dot = document.createElement("i"),
+      score = document.createElement("span");
+    row.className = "player";
+    dot.className = "dot";
+    dot.style.background = palette[p.scarf];
+    row.append(
+      dot,
+      (rank ? i + 1 + ". " : "") +
+        p.name +
+        (p.id === me ? " (you)" : "") +
+        (p.online ? "" : " · away"),
+      score,
+    );
+    score.textContent = "🏆 " + p.score;
+    el(id).append(row);
+  });
+}
+let signature = "";
+function render(s: State) {
+  if (state && (s.roundId < state.roundId || s.rev < state.rev)) return;
+  const changed = state?.rev !== s.rev;
+  state = s;
+  if (changed) {
+    signature = "";
+    if (dialog("wardrobe").open) {
+      look = before;
+      preview();
+    }
+    document
+      .querySelectorAll("dialog[open]")
+      .forEach((d) => (d as HTMLDialogElement).close());
+    neutral();
+    sound.tone(530, 0.1, "sine");
+    if (s.phase === "LOBBY") {
+      active = "";
+      panel("lobby");
+      preview();
+      setTimeout(memory, 350);
+    }
+    if (s.phase === "VOTING") {
+      panel("vote");
+      el("cards").replaceChildren();
+      for (const id of s.options) {
+        const opt = choices.find((o) => o.id === id)!;
+        const b = document.createElement("button");
+        b.className = "card";
+        b.id = "vote-" + id;
+        b.style.background = opt.color;
+        b.textContent = opt.title;
+        const desc = document.createElement("small");
+        desc.textContent = opt.description;
+        b.append(desc, document.createElement("b"));
+        b.onclick = () => {
+          send({ t: "vote", id });
+          sound.tone(740, 0.09, "triangle");
+        };
+        el("cards").append(b);
+      }
+    }
+    if (s.phase === "RESULTS") {
+      active = "";
+      panel("results");
+      const ranked = s.ranking.map((id) => s.players.find((p) => p.id === id)!);
+      preview(ranked[0]);
+      text("champ", ranked[0].name + " wins!");
+      list("places", ranked, true);
+      sound.cup();
+    }
+  }
+  if (s.phase === "LOBBY") {
+    const key = JSON.stringify([s.players, s.host]);
+    if (key === signature) return;
+    signature = key;
+    text("count", s.players.length + " / 8");
+    list(
+      "list",
+      [...s.players].sort((a, b) => b.score - a.score),
+    );
+    button("start").disabled = s.host !== me;
+    text(
+      "start",
+      s.host !== me
+        ? "Waiting for host…"
+        : s.players.length === 1
+          ? "Play vs Mochi ➜"
+          : "Start vote ➜",
+    );
+  } else if (s.phase === "VOTING") {
+    text("timer", s.choice ? "" : String(s.seconds));
+    text(
+      "voteHint",
+      s.choice
+        ? s.ties.length > 1
+          ? "Tie! Spinning…"
+          : "Raft selected!"
+        : "Tap a card to vote",
+    );
+    for (const id of s.options) {
+      const b = button("vote-" + id);
+      const rolling = s.choice && s.ties.length > 1;
+      b.classList.toggle(
+        "picked",
+        id ===
+          (rolling && s.seconds > 1
+            ? s.ties[Math.floor(performance.now() / 130) % s.ties.length]
+            : s.choice || s.votes[me]),
+      );
+      b.classList.toggle("spin", !!rolling && s.ties.includes(id));
+      b.disabled = !!s.choice;
+      b.querySelector("b")!.textContent = String(
+        Object.values(s.votes).filter((v) => v === id).length,
+      );
+    }
+  } else if (s.phase === "RESULTS")
+    text("return", "Back to the lobby in " + s.seconds + "s");
+  else {
+    const opt = choices.find((o) => o.id === s.choice)!;
+    if (active !== String(s.roundId)) {
+      panel("hud");
+      host.start(
+        opt.plugin.create(),
+        { authority: false, me, send: (v) => send({ t: "i", v }) },
+        s.players,
+        opt,
+      );
+      active = String(s.roundId);
+    }
+    if (s.frame) host.module?.receive(s.frame);
+    if (
+      s.phase === "LOADING" &&
+      !lost &&
+      !document.hidden &&
+      s.rev !== readyRev
+    ) {
+      const rev = s.rev;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (!lost && state?.rev === rev && readyRev !== rev) {
+            readyRev = rev;
+            send({ t: "ready" });
+          }
+        }),
+      );
+    }
+    const f = s.frame as any,
+      player = f?.players?.find((p: Player) => p.id === me);
+    text("info", host.module!.title + " · " + (f?.seconds ?? 0) + "s");
+    text(
+      "call",
+      s.phase === "LOADING"
+        ? "Stay on the raft!"
+        : s.phase === "COUNTDOWN"
+          ? String(s.seconds)
+          : player?.alive === false
+            ? "Out! Spectating"
+            : "",
+    );
+    text("dash", player?.cool > 0 ? player.cool.toFixed(1) : "DASH");
+    button("dash").disabled = player?.cool > 0;
+  }
+}
+let readyRev = -1;
+function neutral() {
+  keys.clear();
+  stick = undefined;
+  x = z = dash = 0;
+  last = "";
+  el("stick").firstElementChild!.removeAttribute("style");
+  send({ t: "i", v: [0, 0, 0] });
+}
+function move(e: PointerEvent) {
+  if (e.pointerId !== stick) return;
+  const r = el("stick").getBoundingClientRect(),
+    dx = e.clientX - r.left - r.width / 2,
+    dz = e.clientY - r.top - r.height / 2,
+    n = Math.max(40, Math.hypot(dx, dz));
+  x = dx / n;
+  z = dz / n;
+  (el("stick").firstElementChild as HTMLElement).style.transform =
+    "translate(" + x * 40 + "px," + z * 40 + "px)";
+}
+el("stick").onpointerdown = (e) => {
+  stick = e.pointerId;
+  el("stick").setPointerCapture(stick);
+  move(e);
+};
+el("stick").onpointermove = move;
+el("stick").onlostpointercapture = (e) => {
+  if (e.pointerId === stick) {
+    stick = undefined;
+    x = z = 0;
+    el("stick").firstElementChild!.removeAttribute("style");
+  }
+};
+button("dash").onpointerdown = () => {
+  if (state?.phase === "PLAYING") {
+    dash = 1;
+    sound.boost();
+  }
+};
+window.onkeydown = (e) => {
+  if (state?.phase !== "PLAYING") return;
+  keys.add(e.code);
+  if (e.code === "Space" && !e.repeat) dash = 1;
+};
+window.onkeyup = (e) => keys.delete(e.code);
+window.onblur = neutral;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) neutral();
+  else sync();
+});
+window.onpageshow = () => {
+  if (token) sync();
+};
+setInterval(() => {
+  if (state?.phase !== "PLAYING" || lost || document.hidden) return;
+  const axis = (a: string, b: string) => +keys.has(a) - +keys.has(b);
+  const v: Input = [
+    +x.toFixed(2) || axis("ArrowRight", "ArrowLeft"),
+    +z.toFixed(2) || axis("ArrowDown", "ArrowUp"),
+    dash,
+  ];
+  const key = v.join();
+  if (last !== key || performance.now() - sent >= 150 || dash) {
+    send({ t: "i", v });
+    sent = performance.now();
+    last = key;
+  }
+  dash = 0;
+}, 40);
+if (code) enter(code);

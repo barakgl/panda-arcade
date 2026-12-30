@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#48cdf3" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Panda Arcade</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="sky"></div>
+    <svg
+      class="island"
+      viewBox="0 0 1200 420"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path
+        fill="#6adfdb"
+        d="M0 42Q185 -20 304 229Q381 62 480 265Q650 145 818 210Q1060 -66 1200 9V420H0Z"
+      />
+      <path
+        fill="#30bfac"
+        d="M0 126Q136 49 238 302Q366 175 480 370Q907 203 997 258Q1050 111 1200 93V420H0Z"
+      />
+      <path
+        fill="#158980"
+        d="M0 220Q132 100 346 420H0M1200 187Q1060 170 882 420H1200Z"
+      />
+      <path fill="#62d882" d="M0 337Q290 268 678 404Q999 251 1200 330V420H0Z" />
+    </svg>
+    <header>
+      <button id="sound" aria-label="Toggle sound">♪</button
+      ><span id="badge">PARTY FOR 1–8</span
+      ><button id="full" aria-label="Full screen">⛶</button>
+    </header>
+    <main>
+      <section id="display">
+        <h1>PANDA <em>ARCADE</em></h1>
+        <div id="stage">
+          <div id="podium"></div>
+          <canvas id="canvas"></canvas>
+        </div>
+        <button id="edit">✎ &nbsp; Dress up</button>
+      </section>
+      <section id="panel">
+        <div id="home">
+          <label for="name">YOUR PLAYER</label
+          ><input
+            id="name"
+            maxlength="14"
+            placeholder="Your name"
+            autocomplete="off"
+          /><button class="primary" id="create">Create room <b>➜</b></button>
+          <form id="join">
+            <input
+              id="code"
+              autocapitalize="characters"
+              maxlength="4"
+              aria-label="Room code"
+              placeholder="CODE"
+            /><button>Join</button>
+          </form>
+        </div>
+        <div id="lobby" hidden>
+          <div id="invite">
+            <div>
+              <label>ROOM CODE</label><strong id="room"></strong
+              ><button id="share">Copy link</button>
+            </div>
+            <button id="qr" aria-label="Expand QR code"></button>
+          </div>
+          <div class="row">
+            <h2>Players</h2>
+            <span id="count"></span>
+          </div>
+          <div id="list"></div>
+          <button class="primary" id="start">Vote for a raft ➜</button
+          ><button id="suggest">＋ Suggest a game or feature</button>
+        </div>
+        <div id="vote" hidden>
+          <label>BAMBOO BUMP</label>
+          <h2>Pick your raft <span id="timer"></span></h2>
+          <div id="cards"></div>
+          <p id="voteHint"></p>
+        </div>
+        <div id="results" hidden>
+          <label>ROUND WINNER</label>
+          <h2 id="champ"></h2>
+          <div id="places"></div>
+          <p id="return"></p>
+        </div>
+      </section>
+    </main>
+    <div id="hud" hidden>
+      <div id="info"></div>
+      <div id="call"></div>
+      <div id="stick"><i></i></div>
+      <button id="dash">DASH</button>
+    </div>
+    <dialog id="wardrobe">
+      <h2>Your panda</h2>
+      <input id="rename" aria-label="Player name" maxlength="14" />
+      <div id="choices"></div>
+      <button class="primary" id="save">Looks good ✓</button>
+    </dialog>
+    <dialog id="idea">
+      <h2>Suggestion box</h2>
+      <p>Saved on this host, even offline. Leave out personal details.</p>
+      <textarea
+        maxlength="500"
+        placeholder="What should we play next?"
+      ></textarea>
+      <div class="row">
+        <button id="cancel">Cancel</button
+        ><button class="primary" id="send">Send idea</button>
+      </div>
+    </dialog>
+    <dialog id="scan">
+      <h2>Scan to join</h2>
+      <div id="bigqr"></div>
+      <p id="url"></p>
+      <button id="close">Done</button>
+    </dialog>
+    <output hidden></output>
+    <script type="module" src="/client.js"></script>
+  </body>
+</html>
