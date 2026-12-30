@@ -40,6 +40,13 @@ Panda Race integration, Brawl and Football are future increments. The default ro
 
 For a local replacement roster, provide private/friends.js using the same format and rebuild. This folder is ignored by Git. Local overrides default to localhost. Anyone with access to the running game can retrieve its roster. Set DEFAULT_CAST=1 to build with the repository roster instead.
 
+## Backlog
+
+- [ ] **Optional selfie for a first character.** Let players take or choose a photo, crop it, and preview their own cardboard face before saving. Keep the illustrated cast available if they skip or decline camera access. Support the file picker on offline hotspots.
+  - Process the photo on the device. Save only the cropped avatar locally and let players replace or delete it later.
+  - Show who will see the avatar before sharing it. Send only a small version to the current room, discard it when the session ends, and keep photos out of logs and Git.
+  - Verify the face in the lobby, game and results, including after reconnecting. Test Android Chrome and iPhone Safari.
+
 ## License
 
 [MIT](LICENSE). See [third-party notices](THIRD_PARTY.md) for bundled code.
