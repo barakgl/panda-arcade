@@ -36,7 +36,9 @@ Rooms and scores are ephemeral. A refresh in the same tab resumes a seat for 40 
 - src/GameHost.ts owns the single renderer, dynamic pixel ratio, context recovery and scene lifetime. src/assets.ts uses the Panda Race cardboard heads, clothing and skinned runner rig. src/audio.js reuses its Web Audio effects.
 - src/games/bamboo-bump is the reference plugin. See [Contributing](CONTRIBUTING.md) for the module contract.
 
-Panda Race integration, Brawl and Football are future increments. The public build includes fictional examples. To use your own Panda Race cast locally, place its friends.js in the ignored private/ directory and rebuild. The game includes that roster in the client served to everyone with access to the host. Personal builds default to localhost. Anyone with access to a shared game server can retrieve the full character data. Set DEMO_CAST=1 before building for public hosting. Never publish dist or screenshots from a personal build.
+Panda Race integration, Brawl and Football are future increments. The default roster includes the nine illustrated cardboard players from Panda Race. The character definitions in src/crew/friends.js contain drawing parameters and first names. No photographs are needed.
+
+For a local replacement roster, provide private/friends.js using the same format and rebuild. This folder is ignored by Git. Local overrides default to localhost. Anyone with access to the running game can retrieve its roster. Set DEFAULT_CAST=1 to build with the repository roster instead.
 
 ## License
 

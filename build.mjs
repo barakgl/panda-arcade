@@ -1,11 +1,11 @@
 import { build } from "esbuild";
 import { existsSync } from "node:fs";
 const privateRoster =
-  existsSync("private/friends.js") && !process.env.DEMO_CAST;
+  existsSync("private/friends.js") && !process.env.DEFAULT_CAST && !process.env.DEMO_CAST;
 console.log(
   privateRoster
     ? "Using private local roster. Do not publish dist."
-    : "Using demo cast",
+    : "Using the original Panda Race cast",
 );
 import { mkdir, copyFile, readdir, writeFile } from "node:fs/promises";
 await mkdir("dist", { recursive: true });

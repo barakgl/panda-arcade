@@ -1,69 +1,14 @@
-// Fictional demo cast. Personal rosters belong in the ignored private directory.
-const colors = [
-  "#3e315c",
-  "#b43667",
-  "#3a777b",
-  "#393154",
-  "#a44128",
-  "#502e5c",
-  "#224b6d",
-  "#97304d",
-  "#5d3965",
-];
+// barak's friends as cartoon characters. Plain data, no graphics: friend-view.js draws them. A look's `who` is a place in this list plus one; 0 is nobody.
+// Colours first, then `face`: the shape of the face in the drawing units of friend-art.js (eyes on y = 0). beard.dens below .6 is stubble. wear: their own clothes, see friend-view.js.
 export const FRIENDS = [
-  "Sky",
-  "Pip",
-  "Jet",
-  "Nova",
-  "Rio",
-  "Kit",
-  "Zig",
-  "Sunny",
-  "Ace",
-].map((name, i) => {
-  const c = colors[i];
-  return {
-    name,
-    skin: ["#fbcb98", "#ae634a", "#d99770"][i % 3],
-    eyes: "#283646",
-    nose: 1,
-    brow: { c },
-    hair: { c, crown: 1 },
-    beard: { c, dens: 0 },
-    glasses: i % 3 === 1 ? "#402343" : undefined,
-    face: {
-      seed: 132 + i,
-      w: 120 + i * 3,
-      jaw: 98 + i * 3,
-      chin: 68,
-      top: -180,
-      end: 173,
-      eyeX: 55,
-      ears: 1,
-      eye: { w: 25, h: 12, low: 8, fold: 6, bag: 0.2 },
-      brow: { in: 26, out: 82, y: -35, arch: 8, w: 10, dens: 0.9 },
-      nose: { y: 51, w: 24 },
-      mouth: { y: 103, w: 46, open: i % 2 ? 24 : 0, curve: 12 },
-      beardTop: 65,
-      beardLong: 0,
-      hair: {
-        kind: i % 2 ? "quiff" : "curls",
-        puff: 12 + i * 3,
-        soft: 6,
-        line: [
-          [0, -122],
-          [0.5, -106],
-          [0.8, -110],
-          [1, -36],
-        ],
-      },
-    },
-    wear: {
-      kind: ["hoodie", "tee", "jumper"][i % 3],
-      c,
-      d: "#2b2242",
-      e: "#fff4bd",
-    },
-  };
-});
-export const friend = (who) => FRIENDS[who - 1] || null;
+  { name: 'Barak', skin: '#e3ab8b', eyes: '#4a3a2c', nose: 1.05, brow: { c: '#6d4a35' }, hair: { c: '#3b2a22', crown: .85 }, beard: { c: '#84451f', dens: 1 }, face: { seed: 11, w: 138, jaw: 128, chin: 78, top: -186, end: 172, eyeX: 57, ears: .95, blush: 1.2, lines: 2, eye: { w: 25, h: 9.9, low: 7, fold: 6, bag: .8, crow: 3 }, brow: { in: 27, out: 92, y: -33, arch: 8, w: 9, dens: .7 }, nose: { y: 60, w: 25 }, mouth: { y: 102, w: 49, open: 17, curve: 9 }, beardTop: 52, beardLong: 20, beardRound: 1, hair: { kind: 'buzz', thin: .75, soft: 34, line: [[0, -146], [.3, -150], [.52, -160], [.72, -122], [.84, -62], [1, -40]] } }, wear: { kind: 'plaid', c: '#5f5d5e', d: '#3a393d', e: '#a19c98' } },
+  { name: 'Idan', skin: '#d6a07c', eyes: '#33261d', nose: 1.15, brow: { c: '#1d1816' }, hair: { c: '#191616', crown: 1, curl: 1 }, beard: { c: '#1f1916', dens: 1 }, face: { seed: 23, w: 129, jaw: 108, chin: 60, top: -168, end: 180, eyeX: 55, ears: 1, eye: { w: 27, h: 12.0, low: 9, fold: 8, bag: .7, crow: 2, iris: 11.5 }, brow: { in: 22, out: 92, y: -36, arch: 9, w: 14 }, nose: { y: 66, w: 27, tip: 3 }, mouth: { y: 105, w: 47, open: 15, curve: 9 }, beardTop: 70, beardLong: 52, hair: { kind: 'curls', puff: 32, soft: 9, line: [[0, -108], [.35, -112], [.6, -104], [.78, -78], [.86, -50], [1, -30]] } }, wear: { kind: 'tee', c: '#1d1f22' } },
+  { name: 'Ori', skin: '#dba686', eyes: '#3a2a20', nose: 1.1, brow: { c: '#2a1f1a' }, hair: { c: '#211a18', crown: .95 }, beard: { c: '#33251e', dens: .72 }, face: { seed: 31, w: 130, jaw: 113, chin: 66, top: -190, end: 180, eyeX: 54, ears: 1, blush: .6, lines: 1, fold: .7, eye: { w: 26, h: 9.5, low: 8, fold: 6, bag: .8 }, brow: { in: 20, out: 92, y: -28, arch: 7, w: 13 }, nose: { y: 66, w: 26, tip: 3 }, mouth: { y: 109, w: 37, open: 0, curve: 5, lip: .85 }, beardTop: 60, beardLong: 0, hair: { kind: 'buzz', thin: .85, soft: 24, line: [[0, -160], [.3, -164], [.55, -172], [.7, -128], [.8, -68], [1, -34]] } }, wear: { kind: 'jumper', c: '#33251f' } },
+  { name: 'Afik', skin: '#dba27f', eyes: '#35271d', nose: 1.12, brow: { c: '#211a17' }, hair: { c: '#1b1817', crown: 1, curl: .25 }, beard: { c: '#3a2b23', dens: .38 }, glasses: '#23262b', face: { seed: 43, w: 123, jaw: 105, chin: 57, top: -168, end: 178, eyeX: 53, ears: 1.25, eye: { w: 23, h: 9.5, low: 8, fold: 6, crow: 2 }, brow: { in: 24, out: 88, y: -37, arch: 6, w: 10 }, nose: { y: 64, w: 26, tip: 3 }, mouth: { y: 104, w: 52, open: 19, curve: 11 }, hair: { kind: 'quiff', puff: 13, soft: 8, line: [[0, -104], [.4, -108], [.65, -102], [.8, -80], [.87, -48], [1, -30]] } }, wear: { kind: 'hoodie', c: '#a3a5a6', d: '#2b2c33', e: '#b3262b' } },
+  { name: 'Ayalon', skin: '#e4b08f', eyes: '#4b3a2a', nose: 1, brow: { c: '#38281e' }, hair: { c: '#38291f', crown: 1, curl: .45 }, beard: { c: '#7a5a48', dens: .06 }, face: { seed: 57, w: 126, jaw: 115, chin: 72, top: -168, end: 178, eyeX: 52, ears: 1.1, blush: 1.2, fold: 1.4, lines: 1, eye: { w: 22, h: 7.3, low: 6.5, fold: 5, bag: 1, crow: 3, iris: 9.5 }, brow: { in: 20, out: 88, y: -29, arch: 7, w: 11 }, nose: { y: 60, w: 25 }, mouth: { y: 102, w: 56, open: 20, curve: 11, lip: .8 }, hair: { kind: 'quiff', puff: 19, soft: 9, line: [[0, -112], [.35, -118], [.6, -112], [.77, -86], [.86, -52], [1, -30]] } }, wear: { kind: 'tee', c: '#efeeea', text: 'OOO' } },
+  { name: 'Maxim', skin: '#dfa685', eyes: '#44352a', nose: 1, brow: { c: '#3a291f' }, hair: { c: '#2f231c', crown: 1 }, beard: { c: '#50321f', dens: .95 }, face: { seed: 61, w: 127, jaw: 116, chin: 74, top: -168, end: 180, eyeX: 53, ears: 1, blush: 1.5, eye: { w: 22, h: 7.3, low: 6.5, fold: 5, bag: .7, crow: 3, iris: 9.5 }, brow: { in: 24, out: 88, y: -30, arch: 5, w: 9 }, nose: { y: 62, w: 26 }, mouth: { y: 104, w: 53, open: 16, curve: 10 }, beardTop: 66, beardLong: 11, beardRound: 1, hair: { kind: 'quiff', puff: 27, soft: 8, line: [[0, -110], [.4, -112], [.65, -106], [.8, -84], [.87, -50], [1, -30]] } }, wear: { kind: 'tee', c: '#17181b' } },
+  { name: 'Luki', skin: '#d69f7c', eyes: '#34271e', nose: 1.1, brow: { c: '#261d19' }, hair: { c: '#2b221e', crown: .72 }, beard: { c: '#2c211c', dens: .85 }, face: { seed: 71, w: 133, jaw: 120, chin: 70, top: -184, end: 174, eyeX: 55, ears: 1, eye: { w: 25, h: 7.3, low: 6, fold: 6, bag: .9, crow: 3, iris: 10 }, brow: { in: 19, out: 95, y: -29, arch: 9, w: 14 }, nose: { y: 60, w: 28, tip: 2 }, mouth: { y: 100, w: 55, open: 18, curve: 11 }, beardTop: 64, beardLong: 4, beardRound: 1, hair: { kind: 'buzz', thin: .42, soft: 44, line: [[0, -138], [.3, -143], [.55, -152], [.72, -116], [.84, -62], [1, -36]] } }, wear: { kind: 'tee', c: '#b79d7d' } },
+  { name: 'Daniel', skin: '#efc0a6', eyes: '#5d7f93', nose: .95, brow: { c: '#8a6547' }, hair: { c: '#84664d', crown: 1 }, beard: { c: '#b08060', dens: .06 }, face: { seed: 83, w: 117, jaw: 97, chin: 47, top: -168, end: 184, eyeX: 52, ears: 1.25, blush: 1.3, fold: .7, tilt: 0, eye: { w: 23, h: 9.0, low: 7.5, fold: 6, bag: .4, iris: 10.5 }, brow: { in: 24, out: 86, y: -29, arch: 4, w: 7, dens: .75 }, nose: { y: 62, w: 24 }, mouth: { y: 105, w: 43, open: 9, curve: 7, tilt: 3, lip: 1.05 }, hair: { kind: 'fringe', puff: 15, soft: 7, sweep: -9, line: [[0, -106], [.35, -108], [.6, -112], [.78, -92], [.87, -52], [1, -30]] } }, wear: { kind: 'fleece', c: '#3f4246', d: '#2c2e32', e: '#eeeeea' } },
+  { name: 'Aran', skin: '#cf9670', eyes: '#2f231b', nose: 1.12, brow: { c: '#1f1815' }, hair: { c: '#1e1917', crown: 1 }, beard: { c: '#33261f', dens: .42 }, face: { seed: 97, w: 129, jaw: 120, chin: 76, top: -174, end: 176, eyeX: 54, ears: 1.15, eye: { w: 26, h: 9.0, low: 7.5, fold: 6, bag: .7, crow: 2, iris: 10.5 }, brow: { in: 15, out: 96, y: -30, arch: 8, w: 13 }, nose: { y: 62, w: 28, tip: 2 }, mouth: { y: 103, w: 55, open: 14, curve: 11, tilt: -2 }, hair: { kind: 'buzz', soft: 18, line: [[0, -130], [.3, -133], [.52, -144], [.7, -110], [.83, -62], [1, -36]] } }, wear: { kind: 'jumper', c: '#1f4034', e: '#eeeeea' } },
+];
+export const friend = who => FRIENDS[who - 1] || null;
