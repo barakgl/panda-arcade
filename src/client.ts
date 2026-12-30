@@ -1,4 +1,5 @@
 import qr from "qrcode-generator";
+import { faces, photoEditor, savedFace, sheet, storeFace } from "./selfie";
 import games from "arcade-games";
 import { GameHost } from "./GameHost";
 import { createAssets, portrait } from "./assets";
@@ -63,6 +64,10 @@ function memory() {
   if (params.has("debug"))
     console.info("Lobby memory", JSON.stringify(host.renderer.info.memory));
 }
+let draft = savedFace(),
+  pending = "",
+  savedActive = !!draft && localStorage.getItem("use-selfie") !== "no";
+if (savedActive) faces.set("", draft);
 function preview(p?: Player) {
   host.preview(p ?? { ...look, id: me, score: 0, online: true });
 }
@@ -107,11 +112,24 @@ function connect() {
       location.host +
       "/ws",
   ));
-  socket.onopen = () => send({ t: "join", code, token, look });
+  socket.onopen = () => {
+    send({ t: "join", code, token, look, photo: token ? "" : pending });
+    pending = "";
+  };
   socket.onmessage = (e) => {
     if (ws !== socket) return;
     const m = JSON.parse(e.data);
     if (m.notice) return notify(m.notice);
+    if (m.photoUpdate) {
+      if (m.data) faces.set(m.id, m.data);
+      else faces.delete(m.id);
+      signature = "";
+      if (state?.phase === "LOBBY") {
+        if (m.id === me && !dialog("wardrobe").open) preview();
+        render(state);
+      }
+      return;
+    }
     if (m.error) {
       notify(m.error);
       sessionStorage.removeItem("seat:" + code);
@@ -128,6 +146,11 @@ function connect() {
         field("name").value = look.name;
       }
       me = m.id;
+      faces.clear();
+      for (const [id, data] of Object.entries<string>(m.photos || {}))
+        faces.set(id, data);
+      signature = "";
+      if (state?.phase === "LOBBY") preview();
       code = m.code;
       url = m.url;
       token = m.token;
@@ -176,6 +199,10 @@ function sync() {
 }
 function home() {
   state = undefined;
+  el("list").replaceChildren();
+  el("places").replaceChildren();
+  faces.clear();
+  if (savedActive) faces.set("", savedFace());
   me = "";
   active = "";
   readyRev = -1;
@@ -189,7 +216,13 @@ function enter(key: string) {
   localStorage.setItem("arcade-player", JSON.stringify(look));
   code = key;
   token = key ? sessionStorage.getItem("seat:" + code) || "" : "";
-  connect();
+  const photo = faces.get("") || "";
+  if (photo && !token)
+    ask(photo, key, (data) => {
+      pending = data;
+      connect();
+    });
+  else connect();
 }
 button("create").onclick = () => enter("");
 el("join").onsubmit = (e) => {
@@ -199,6 +232,21 @@ el("join").onsubmit = (e) => {
   enter(key);
 };
 button("start").onclick = () => send({ t: "start" });
+button("leave").onclick = () => {
+  send({ t: "leave" });
+  sessionStorage.removeItem("seat:" + code);
+  if (ws) {
+    ws.onclose = null;
+    ws.close();
+    ws = undefined;
+  }
+  clearTimeout(retry);
+  token = "";
+  code = "";
+  field("code").value = "";
+  history.replaceState(null, "", location.pathname);
+  home();
+};
 button("share").onclick = async () => {
   try {
     await navigator.clipboard.writeText(url);
@@ -220,6 +268,56 @@ button("send").onclick = () => {
   }
 };
 let before = look;
+function ask(data: string, room: string, done: (value: string) => void) {
+  const modal = dialog("permission");
+  text(
+    "audience",
+    room
+      ? "Share this crop with the host and players in " + room + "?"
+      : "Share this crop with players who join your new room?",
+  );
+  (el("confirmFace") as HTMLImageElement).src = sheet(data, true).toDataURL();
+  button("allow").onclick = () => {
+    modal.close();
+    done(data);
+  };
+  button("decline").onclick = () => {
+    modal.close();
+    done("");
+  };
+  modal.showModal();
+}
+function showDraft(data: string) {
+  draft = data;
+  if (data) faces.set("preview", data);
+  else faces.delete("preview");
+  preview({ ...look, id: "preview", score: 0, online: true });
+}
+const openPhoto = photoEditor((data) => {
+  showDraft(data);
+  wardrobe();
+});
+button("selfie").onclick = openPhoto;
+button("saved").onclick = () => {
+  showDraft(savedFace());
+  wardrobe();
+};
+button("erase").onclick = () => {
+  storeFace("");
+  savedActive = false;
+  faces.delete(me);
+  if (me) send({ t: "photo", data: "" });
+  showDraft("");
+  wardrobe();
+};
+function cancelEdit() {
+  look = before;
+  draft = "";
+  faces.delete("preview");
+  preview();
+  dialog("wardrobe").close();
+}
+button("back").onclick = cancelEdit;
 const styles = {
   suit: suits,
   hat: hats,
@@ -227,16 +325,23 @@ const styles = {
 };
 function wardrobe() {
   el("cast").replaceChildren();
+  button("saved").hidden = !savedFace() || !!draft;
+  button("erase").hidden = !draft && !savedFace();
+  text("selfie", draft ? "Replace selfie" : "＋ Selfie");
+  text(
+    "save",
+    draft ? (me ? "Review & share" : "Save on device") : "Looks good ✓",
+  );
   names.forEach((name, i) => {
     const b = document.createElement("button");
     b.append(portrait(i + 1), name);
-    b.setAttribute("aria-pressed", String(look.who === i + 1));
+    b.setAttribute("aria-pressed", String(!draft && look.who === i + 1));
     b.onclick = () => {
       const input = field("rename");
       if (!input.value.trim() || input.value === names[look.who - 1])
         input.value = name;
       look = { ...look, who: i + 1 };
-      preview();
+      showDraft("");
       wardrobe();
       sound.tone(510, 0.09, "triangle");
     };
@@ -251,7 +356,7 @@ function wardrobe() {
     b.append(value);
     b.onclick = () => {
       look = { ...look, [k]: (look[k] + 1) % styles[k].length };
-      preview();
+      showDraft(draft);
       wardrobe();
       sound.tone(470, 0.08, "sine");
     };
@@ -260,22 +365,35 @@ function wardrobe() {
 }
 button("edit").onclick = () => {
   before = look;
+  draft = faces.get(me) || "";
   field("rename").value = field("name").value;
   wardrobe();
   dialog("wardrobe").showModal();
   field("rename").blur();
 };
-dialog("wardrobe").oncancel = () => {
-  look = before;
-  preview();
-};
+dialog("wardrobe").oncancel = cancelEdit;
 button("save").onclick = () => {
+  if (me && draft && draft !== faces.get(me)) ask(draft, code, saveCharacter);
+  else saveCharacter(draft);
+};
+function saveCharacter(data: string) {
+  if (draft) storeFace(draft);
+  savedActive = !!data;
+  localStorage.setItem("use-selfie", savedActive ? "yes" : "no");
+  faces.delete("preview");
+  draft = "";
+  if (me && data !== (faces.get(me) || "")) send({ t: "photo", data });
+  if (!me) {
+    if (data) faces.set("", data);
+    else faces.delete("");
+  }
   look = clean({ ...look, name: field("rename").value });
   field("name").value = look.name;
   localStorage.setItem("arcade-player", JSON.stringify(look));
   send({ t: "look", look });
   dialog("wardrobe").close();
-};
+  preview();
+}
 function panel(view: string) {
   for (const id of ["lobby", "home", "results", "vote", "hud"])
     el(id).hidden = id !== view;
@@ -293,7 +411,7 @@ function list(id: string, players: Player[], rank = false) {
     dot.className = "dot";
     dot.style.background = palette[p.scarf];
     row.append(
-      portrait(p.who),
+      portrait(p.who, p.id),
       dot,
       (rank ? i + 1 + ". " : "") +
         p.name +
@@ -310,10 +428,15 @@ function render(s: State) {
   if (state && (s.roundId < state.roundId || s.rev < state.rev)) return;
   const changed = state?.rev !== s.rev;
   state = s;
+  for (const id of faces.keys())
+    if (id !== "preview" && !s.players.some((p) => p.id === id))
+      faces.delete(id);
   if (changed) {
     signature = "";
     if (dialog("wardrobe").open) {
       look = before;
+      draft = "";
+      faces.delete("preview");
       preview();
     }
     document
@@ -322,6 +445,7 @@ function render(s: State) {
     neutral();
     sound.tone(530, 0.1, "sine");
     if (s.phase === "LOBBY") {
+      el("places").replaceChildren();
       active = "";
       panel("lobby");
       preview();

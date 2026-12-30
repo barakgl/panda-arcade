@@ -99,3 +99,19 @@ test("cardboard cast is bounded, distinct on join and stays on reconnect", () =>
   assert.equal(room.people.get("a").who, 1);
   assert.equal(room.people.get("a").suit, 0);
 });
+import { isAvatar } from "../dist/room.js";
+test("selfies accept only a fixed-size crop or removal", () => {
+  const validBase64 = Buffer.alloc(18432).toString("base64");
+  assert.equal(isAvatar(""), true);
+  assert.equal(isAvatar(validBase64), true);
+  assert.equal(isAvatar(validBase64.slice(0, -1)), false);
+  assert.equal(isAvatar("!" + validBase64.slice(1)), false);
+  assert.equal(isAvatar("invalidstring"), false);
+  const r = lobby();
+  assert.ok(r.setPhoto("a", validBase64));
+  assert.ok(!JSON.stringify(r.state()).includes(validBase64));
+  assert.ok(!r.setPhoto("stranger", validBase64));
+  r.connect("a", false);
+  advance(r, 41);
+  assert.equal(r.photos.size, 0);
+});

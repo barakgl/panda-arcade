@@ -1,4 +1,6 @@
 import games from "arcade-games";
+import { isAvatar } from "./avatar";
+export { isAvatar } from "./avatar";
 import { names, opponent } from "./crew/roster";
 import {
   clean,
@@ -26,6 +28,18 @@ export class Room {
   host = "";
   elapsed = 0;
   people = new Map<string, Player>();
+  photos = new Map<string, string>();
+  setPhoto(id: string, data: unknown) {
+    if (
+      !this.people.get(id)?.online ||
+      this.phase !== "LOBBY" ||
+      !isAvatar(data)
+    )
+      return false;
+    if (data) this.photos.set(id, data);
+    else this.photos.delete(id);
+    return true;
+  }
   expires = new Map<string, number>();
   ready = new Set<string>();
   votes: Record<string, string> = {};
@@ -165,6 +179,7 @@ export class Room {
     for (const [id, t] of this.expires)
       if (t <= this.elapsed) {
         this.people.delete(id);
+        this.photos.delete(id);
         this.expires.delete(id);
         delete this.votes[id];
       }

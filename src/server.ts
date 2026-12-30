@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+import { createServer, type RequestListener } from "node:http";
 import { networkInterfaces } from "node:os";
 import { randomBytes, randomInt } from "node:crypto";
 import { readFileSync, appendFile } from "node:fs";
@@ -6,11 +6,34 @@ import { WebSocketServer, WebSocket } from "ws";
 import { Room, STEP } from "./room";
 declare const PRIVATE_CAST: boolean;
 const port = Number(process.env.PORT || 8787);
+const lan = process.argv.includes("--lan");
 const bind = process.env.BIND || (PRIVATE_CAST ? "127.0.0.1" : "0.0.0.0");
-const addresses = Object.values(networkInterfaces())
-  .flat()
+const addresses = Object.entries(networkInterfaces())
+  .filter(
+    ([name]) =>
+      !lan ||
+      ![
+        "tailscale",
+        "wsl",
+        "docker",
+        "vpn",
+        "virtualbox",
+        "vmware",
+        "zerotier",
+      ].some((k) => name.toLowerCase().includes(k)),
+  )
+  .flatMap(([, entries]) => entries ?? [])
   .filter((i) => i?.family === "IPv4" && !i.internal)
-  .map((i) => i!.address);
+  .map((i) => i!.address)
+  .filter(
+    (ip) =>
+      !lan ||
+      ip.startsWith("192.168.") ||
+      ip.startsWith("10.") ||
+      (ip.startsWith("172.") &&
+        Number(ip.split(".")[1]) >= 16 &&
+        Number(ip.split(".")[1]) <= 31),
+  );
 const rank = (ip: string) =>
   ip.startsWith("192.168.")
     ? 0
@@ -20,18 +43,29 @@ const rank = (ip: string) =>
         ? 2
         : 3;
 addresses.sort((a, b) => rank(a) - rank(b));
-const origin = process.env.PUBLIC_URL
-  ? new URL(process.env.PUBLIC_URL).origin
-  : bind === "127.0.0.1"
-    ? "http://127.0.0.1:" + port
-    : "";
+const origin = lan
+  ? ""
+  : process.env.PUBLIC_URL
+    ? new URL(process.env.PUBLIC_URL).origin
+    : bind === "127.0.0.1"
+      ? "http://127.0.0.1:" + port
+      : "";
 const files = new Map(
   ["index.html", "client.js", "style.css", "THREE-LICENSE.txt"].map((f) => [
     "/" + f,
     readFileSync(new URL(f, import.meta.url)),
   ]),
 );
-const server = createServer((req, res) => {
+const serve: RequestListener = (req, res) => {
+  if (
+    lan &&
+    !["localhost", "127.0.0.1", ...addresses].includes(
+      (req.headers.host || "").split(":")[0],
+    )
+  ) {
+    res.writeHead(403).end();
+    return;
+  }
   const path = req.url?.split("?")[0] || "/",
     body = files.get(path === "/" ? "/index.html" : path);
   if (!body) {
@@ -52,11 +86,11 @@ const server = createServer((req, res) => {
       "X-Content-Type-Options": "nosniff",
     })
     .end(body);
-});
+};
 const wss = new WebSocketServer({
-  server,
+  noServer: true,
   path: "/ws",
-  maxPayload: 2048,
+  maxPayload: 26 * 1024,
   perMessageDeflate: false,
 });
 type Client = {
@@ -68,6 +102,7 @@ type Client = {
   alive: boolean;
   lastIdea: number;
   lastState?: string;
+  lastPhoto?: number;
 };
 const rooms = new Map<string, Room>(),
   sessions = new Map<string, Client>();
@@ -80,6 +115,22 @@ const code = () =>
     { length: 4 },
     () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[randomInt(24)],
   ).join("");
+function broadcastPhoto(owner: Client, skipOwner = false) {
+  const payload = JSON.stringify({
+    photoUpdate: true,
+    id: owner.id,
+    data: owner.room.photos.get(owner.id) || "",
+  });
+  for (const c of sessions.values())
+    if (
+      c.room === owner.room &&
+      c.ws.readyState === 1 &&
+      !(skipOwner && c === owner)
+    ) {
+      if (c.ws.bufferedAmount > 256 * 1024) c.ws.terminate();
+      else c.ws.send(payload);
+    }
+}
 wss.on("connection", (ws, req) => {
   if (
     req.headers.origin &&
@@ -102,7 +153,7 @@ wss.on("connection", (ws, req) => {
   });
   ws.on("close", () => {
     clearTimeout(timeout);
-    if (c?.ws === ws) c.room.connect(c.id, false);
+    if (c?.ws === ws && sessions.has(c.token)) c.room.connect(c.id, false);
   });
   ws.on("message", (raw) => {
     if (Date.now() - tick >= 1000) {
@@ -123,7 +174,9 @@ wss.on("connection", (ws, req) => {
     const error = (message: string) => send(ws, { error: message });
     if (!c) {
       if (m.t !== "join") return;
-      let key = String(m.code || "").toUpperCase();
+      if (typeof m.code !== "string" || m.code.length > 4)
+        return error("Check your room code");
+      let key = m.code.toUpperCase();
       const old = sessions.get(m.token);
       if (m.token && (!old || old.code !== key || !old.room.people.has(old.id)))
         return error("Seat expired. Join again.");
@@ -131,6 +184,7 @@ wss.on("connection", (ws, req) => {
         const previous = old.ws;
         c = old;
         c.ws = ws;
+        c.lastState = "";
         c.alive = true;
         previous.close(4001);
         c.room.connect(c.id, true);
@@ -151,6 +205,8 @@ wss.on("connection", (ws, req) => {
         c = { id, room, ws, code: key, token, alive: true, lastIdea: 0 };
         sessions.set(token, c);
       }
+      if (!old && m.photo && c.room.setPhoto(c.id, m.photo))
+        broadcastPhoto(c, true);
       const base =
         origin ||
         (/^localhost:|^127[.]0[.]0[.]1:/.test(req.headers.host || "")
@@ -158,6 +214,7 @@ wss.on("connection", (ws, req) => {
           : "http://" + req.headers.host);
       send(ws, {
         welcome: true,
+        photos: Object.fromEntries(c.room.photos),
         id: c.id,
         token: c.token,
         code: key,
@@ -168,6 +225,29 @@ wss.on("connection", (ws, req) => {
       return;
     }
     if (c.ws !== ws) return;
+    if (m.t === "photo") {
+      if (
+        m.rev !== c.room.rev ||
+        m.roundId !== c.room.roundId ||
+        (m.data && Date.now() - (c.lastPhoto || 0) < 500) ||
+        !c.room.setPhoto(c.id, m.data)
+      ) {
+        send(ws, { notice: "Avatar not changed. Try again in the lobby." });
+        return;
+      }
+      c.lastPhoto = Date.now();
+      broadcastPhoto(c);
+      return;
+    }
+    if (m.t === "leave") {
+      c.room.connect(c.id, false);
+      c.room.photos.delete(c.id);
+      c.room.expires.set(c.id, c.room.elapsed);
+      broadcastPhoto(c, true);
+      sessions.delete(c.token);
+      ws.close(1000);
+      return;
+    }
     if (m.t === "sync") {
       send(ws, c.room.state());
       return;
@@ -212,6 +292,7 @@ setInterval(() => {
   const frames = new Map<Room, string>();
   for (const [token, c] of sessions) {
     if (!c.room.people.has(c.id)) {
+      broadcastPhoto(c, true);
       sessions.delete(token);
       continue;
     }
@@ -234,11 +315,31 @@ setInterval(() => {
       }
     }
 }, 10000);
-server.listen(port, bind, () =>
-  console.log(
-    "Panda Arcade",
-    origin || addresses.map((ip) => "http://" + ip + ":" + port).join(" "),
-    "local port",
-    port,
-  ),
-);
+for (const address of new Set(lan ? ["127.0.0.1", ...addresses] : [bind])) {
+  const server = createServer(serve);
+  server.on("upgrade", (req, socket, head) => {
+    if (
+      lan &&
+      !["localhost", "127.0.0.1", ...addresses].includes(
+        (req.headers.host || "").split(":")[0],
+      )
+    ) {
+      socket.destroy();
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, (ws) =>
+      wss.emit("connection", ws, req),
+    );
+  });
+  server.on("error", (err) => {
+    console.error("Could not listen on", address, err.message);
+    process.exit(1);
+  });
+  server.listen(port, address, () =>
+    console.log("Panda Arcade", origin || "http://" + address + ":" + port),
+  );
+}
+if (lan && !addresses.length)
+  console.warn(
+    "No private IPv4 network found. Connect to Wi-Fi or a hotspot and restart.",
+  );

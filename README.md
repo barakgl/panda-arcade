@@ -19,9 +19,9 @@ Open [localhost:8787](http://localhost:8787). Tap **Choose character** to pick a
 
 ### Hotspot and Wi-Fi
 
-Run Node on a computer connected to the phone hotspot or shared Wi-Fi. A phone with its own compatible Node environment can also run the server. This release has no native Android host. The browser alone cannot host a server. Keep the host awake and use a network that allows clients to reach one another on TCP 8787. All assets come from the host. No external requests are needed during play.
+Use `npm run lan` instead of `npm start` for a trusted hotspot or home network. This starts the server on localhost and detected private IPv4 interfaces. Restart after changing networks. Run Node on a computer connected to the phone hotspot or shared Wi-Fi. A phone with its own compatible Node environment can also run the server. This release has no native Android host. The browser alone cannot host a server. Keep the host awake and use a network that allows clients to reach one another on TCP 8787. All assets come from the host. No external requests are needed during play.
 
-The console lists IPv4 addresses. If a VPN or multiple adapters lead to a wrong QR address, open the game using the correct LAN address instead of localhost or set PUBLIC_URL to the reachable origin. Use a trusted private network for plain HTTP. A room code is an invitation, not authentication.
+The console lists IPv4 addresses. If a VPN or multiple adapters lead to a wrong QR address, open the game using the correct LAN address instead of localhost or use npm start with BIND and PUBLIC_URL set to the intended host. Use a trusted private network for plain HTTP. A room code is an invitation, not authentication.
 
 ### Online
 
@@ -40,12 +40,11 @@ Panda Race integration, Brawl and Football are future increments. The default ro
 
 For a local replacement roster, provide private/friends.js using the same format and rebuild. This folder is ignored by Git. Local overrides default to localhost. Anyone with access to the running game can retrieve its roster. Set DEFAULT_CAST=1 to build with the repository roster instead.
 
-## Backlog
+## Optional selfies
 
-- [ ] **Optional selfie for a first character.** Let players take or choose a photo, crop it, and preview their own cardboard face before saving. Keep the illustrated cast available if they skip or decline camera access. Support the file picker on offline hotspots.
-  - Process the photo on the device. Save only the cropped avatar locally and let players replace or delete it later.
-  - Show who will see the avatar before sharing it. Send only a small version to the current room, discard it when the session ends, and keep photos out of logs and Git.
-  - Verify the face in the lobby, game and results, including after reconnecting. Test Android Chrome and iPhone Safari.
+Choose **Choose character → Selfie**. Take a photo or use the file picker. Drag to center your face, zoom, preview and save. You can select an illustration instead, replace the selfie or delete it. Camera availability depends on the device. The file picker works without a camera stream.
+
+The browser stores a 96×96 cropped face locally for this site. Sharing requires confirmation when entering a new room. Only the crop goes to the server and room participants. Photos are separate from gameplay updates, never written to the suggestion log, and removed from host memory on Leave or after the reconnect window expires. Participants can save what they see. Use a trusted network on HTTP.
 
 ## License
 

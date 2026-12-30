@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Look } from "./types";
+import { faces, sheet } from "./selfie";
 import { names } from "./crew/roster";
 import { bump } from "./audio.js";
 import { rig } from "./crew/stages/rig.js";
@@ -8,7 +9,7 @@ import { cutout } from "./crew/stages/friend-view.js";
 // Share the original two-sided printed sheets. Each body and skeleton belongs to its scene.
 export function createAssets() {
   const shared = new Set<object>();
-  function character(p: Look) {
+  function character(p: Look & { id?: string }) {
     const {
       g,
       parts: joints,
@@ -22,11 +23,22 @@ export function createAssets() {
     const parts = joints as Record<string, T.Bone>;
     const face = parts.head.children[0] as T.Mesh<
       T.BufferGeometry,
-      T.MeshStandardMaterial
+      T.MeshStandardMaterial | T.MeshBasicMaterial
     >;
     shared.add(face.geometry);
     shared.add(face.material);
     shared.add(face.material.map!);
+    const photo = faces.get(p.id ?? "");
+    if (photo) {
+      const map = new T.CanvasTexture(sheet(photo));
+      map.colorSpace = T.SRGBColorSpace;
+      face.material = new T.MeshBasicMaterial({
+        map,
+        vertexColors: true,
+        alphaTest: 0.5,
+        side: T.DoubleSide,
+      });
+    }
     face.scale.setScalar(p.hat ? 1.05 : 1.15);
     const body = g.children[0] as T.SkinnedMesh<
       T.BufferGeometry,
@@ -63,7 +75,14 @@ export function createAssets() {
   return { shared, character, impact: bump };
 }
 const icons = new Map<number, string>();
-export function portrait(who: number) {
+export function portrait(who: number, id?: string) {
+  const data = id && faces.get(id);
+  if (data) {
+    const img = new Image();
+    img.src = sheet(data, true).toDataURL();
+    img.alt = "Selfie";
+    return img;
+  }
   if (!icons.has(who)) {
     const sheet = cutout(who).material.map.image;
     const canvas = document.createElement("canvas");

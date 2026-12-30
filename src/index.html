@@ -79,8 +79,11 @@
             <span id="count"></span>
           </div>
           <div id="list"></div>
-          <button class="primary" id="start">Vote for a raft ➜</button
-          ><button id="suggest">＋ Suggest a game or feature</button>
+          <button class="primary" id="start">Vote for a raft ➜</button>
+          <div class="row">
+            <button id="suggest">＋ Suggest an idea</button
+            ><button id="leave">Leave</button>
+          </div>
         </div>
         <div id="vote" hidden>
           <label>BAMBOO BUMP</label>
@@ -103,11 +106,56 @@
       <button id="dash">DASH</button>
     </div>
     <dialog id="wardrobe">
-      <h2>Pick your player</h2>
+      <div class="row" id="photoTools">
+        <button id="selfie">＋ Selfie</button>
+        <button id="saved" hidden>Use saved</button>
+        <button id="erase" hidden>Delete</button>
+        <button id="back" aria-label="Cancel changes">×</button>
+      </div>
       <div id="cast"></div>
       <input id="rename" aria-label="Player name" maxlength="14" />
       <div id="choices"></div>
       <button class="primary" id="save">Looks good ✓</button>
+    </dialog>
+    <dialog id="photo">
+      <h2>Your cardboard face</h2>
+      <p>
+        Choose a photo of yourself. Only the cropped face is saved on this
+        device.
+      </p>
+      <div class="row">
+        <label class="pickFile"
+          >Take selfie<input
+            type="file"
+            id="camera"
+            accept="image/*"
+            capture="user"
+        /></label>
+        <label class="pickFile"
+          >Choose photo<input type="file" id="library" accept="image/*"
+        /></label>
+      </div>
+      <div id="cropArea" hidden>
+        <img draggable="false" id="crop" alt="Selfie crop" />
+        <label for="zoom">Drag to center · Zoom</label>
+        <input id="zoom" type="range" min="1" max="4" value="1" step=".01" />
+      </div>
+      <p id="photoMessage" role="status"></p>
+      <div class="row">
+        <button id="skipPhoto">Back</button
+        ><button class="primary" id="usePhoto" disabled>Preview</button>
+      </div>
+    </dialog>
+    <dialog id="permission">
+      <h2>Share your selfie?</h2>
+      <img id="confirmFace" alt="Cropped face" />
+      <p id="audience"></p>
+      <p>
+        Anyone who joins can see and save it. The host keeps the crop in memory
+        until your seat expires. On plain HTTP, use only trusted networks.
+      </p>
+      <button class="primary" id="allow">Share with this room</button>
+      <button id="decline">Use illustration instead</button>
     </dialog>
     <dialog id="idea">
       <h2>Suggestion box</h2>

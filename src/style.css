@@ -678,3 +678,128 @@ body:has(#wardrobe[open]) #edit {
     height: 28px;
   }
 }
+#photoTools {
+  gap: 5px;
+  margin-bottom: 12px;
+}
+#photoTools button,
+.pickFile,
+#decline,
+#skipPhoto {
+  min-height: 37px;
+  font-size: 14px;
+  padding: 5px 9px;
+  border-radius: 13px;
+}
+#photoTools #back {
+  margin-left: auto;
+  font-size: 21px;
+  background: white;
+  line-height: 1;
+}
+#photoTools #erase,
+#decline {
+  background: #fff;
+  color: #ae274c;
+}
+#photoTools #saved {
+  background: #80edcf;
+}
+#permission,
+#photo {
+  width: min(92vw, 400px);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 18px;
+}
+#permission::backdrop,
+#photo::backdrop {
+  background: #132043cc;
+}
+#decline {
+  width: 100%;
+  margin: 12px auto 5px;
+}
+#crop,
+#confirmFace {
+  display: block;
+  width: min(190px, 29dvh);
+  margin: 12px auto;
+  touch-action: none;
+  background: #dbf5ff;
+  border-radius: 22px;
+}
+#confirmFace {
+  width: 90px;
+}
+#zoom {
+  padding: 0;
+  accent-color: #ff3360;
+  touch-action: none;
+}
+.pickFile {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  background: var(--yellow);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px var(--ink);
+  letter-spacing: 0;
+  cursor: pointer;
+  position: relative;
+}
+.pickFile input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#photoMessage {
+  color: #aa2154;
+  margin-top: 14px;
+}
+#wardrobe {
+  overscroll-behavior: contain;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #photoTools {
+    margin-bottom: 6px;
+  }
+  #photoTools button {
+    min-height: 28px;
+    font-size: 12px;
+  }
+  #photo,
+  #permission {
+    width: 75vw;
+  }
+  #cropArea {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #crop {
+    width: 100px;
+  }
+}
+@media (max-width: 370px) {
+  #photoTools button {
+    font-size: 12px;
+    padding: 4px;
+  }
+}
+#leave {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  font-size: 14px;
+  color: #ae274c;
+  min-height: 34px;
+  margin-top: 8px;
+}
+#lobby #suggest {
+  width: auto;
+}
