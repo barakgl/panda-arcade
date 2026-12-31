@@ -570,6 +570,15 @@ function render(s: State) {
     }
     const f = s.frame as any,
       player = f?.players?.find((p: Player) => p.id === me);
+    const rapids = s.choice === "lagoon";
+    el("hud").classList.toggle("rapids", rapids);
+    if (rapids) {
+      text("riverRoom", "ROOM · " + code);
+      text(
+        "stock",
+        "YOU   ·   " + player.lives + (player.lives === 1 ? " LIFE" : " LIVES"),
+      );
+    }
     const label = f?.points
       ? f.teams
         ? "Red " +
@@ -586,7 +595,12 @@ function render(s: State) {
               : "↑")
         : "You " + f.points[player?.team] + " · Best " + Math.max(...f.points)
       : host.module!.title;
-    text("info", label + " · " + (f?.seconds ?? 0) + "s");
+    text(
+      "info",
+      rapids
+        ? "0:" + String(f.seconds).padStart(2, "0")
+        : label + " · " + (f?.seconds ?? 0) + "s",
+    );
     text(
       "call",
       s.phase === "LOADING"
@@ -636,13 +650,21 @@ function render(s: State) {
             : f.teams
               ? "Hold near ball · Aim & release"
               : "Either goal · Hold to aim"
-        : player?.power > 0
-          ? "Mango rush · " + Math.ceil(player.power) + "s"
-          : player?.guard > 0
-            ? "Counter ready"
-            : player?.stun > 0
-              ? "Stunned!"
-              : "Guard to counter · Grab mangoes",
+        : rapids
+          ? f.warning
+            ? "EDGE BREAKING!"
+            : player?.respawn > 0 && player.alive
+              ? "BACK IN " + Math.ceil(player.respawn)
+              : player?.grace > 0
+                ? "PROTECTED"
+                : "ROUND " + s.roundId + " · SURVIVE!"
+          : player?.power > 0
+            ? "Mango rush · " + Math.ceil(player.power) + "s"
+            : player?.guard > 0
+              ? "Counter ready"
+              : player?.stun > 0
+                ? "Stunned!"
+                : "Guard to counter · Grab mangoes",
     );
     text("dash", player?.cool > 0 ? player.cool.toFixed(1) : "DASH");
     button("dash").disabled = player?.cool > 0;

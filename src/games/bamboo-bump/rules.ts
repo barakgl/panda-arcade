@@ -8,6 +8,7 @@ export function createGame(
     hits = 0,
     freeze = 0,
     results: string[] | null = null;
+  const rapids = mode === "lagoon";
   const start = mode === "rush" ? 7.6 : 8.5;
   const duration = mode === "rush" ? 38 : 55;
   const guardPress = new Set<string>();
@@ -24,6 +25,10 @@ export function createGame(
       cool: 0,
       burst: 0,
       alive: true,
+      lives: rapids ? 3 : 1,
+      respawn: 0,
+      grace: 0,
+      spawn: a,
       guard: 0,
       guardCool: 0,
       guardHeld: false,
@@ -84,7 +89,23 @@ export function createGame(
         (1 + (time / duration) * 0.6);
       layout();
       for (const f of fruit) f.wait = Math.max(0, f.wait - dt);
-      const alive = players.filter((p) => p.alive);
+      if (rapids) {
+        radius =
+          start - 0.012 * time - Math.min(4, Math.floor(time / 11)) * 1.3;
+        for (const p of players) {
+          p.grace = Math.max(0, p.grace - dt);
+          if (!p.respawn) continue;
+          p.respawn = Math.max(0, p.respawn - dt);
+          if (!p.respawn && p.alive) {
+            p.x = Math.sin(p.spawn) * radius * 0.42;
+            p.z = Math.cos(p.spawn) * radius * 0.42;
+            p.grace = 1;
+            p.guardCool = p.cool = 0;
+            guardPress.delete(p.id);
+          }
+        }
+      }
+      const alive = players.filter((p) => p.alive && !p.respawn);
       for (const p of alive) {
         let [x, z, dash, guard] = inputs.get(p.id) ?? [0, 0, 0];
         if (bots.includes(p.id)) {
@@ -134,7 +155,7 @@ export function createGame(
         p.vz = p.vz * drag + z * 5.8 * (1 - drag);
         p.x += p.vx * dt;
         p.z += p.vz * dt;
-        if (radius > 3.4) {
+        if (!rapids && radius > 3.4) {
           for (const f of fruit)
             if (!f.wait && Math.hypot(f.x - p.x, f.z - p.z) < 0.96) {
               f.wait = mode === "rush" ? 4 : 7;
@@ -165,7 +186,7 @@ export function createGame(
             dx = q.x - p.x,
             dz = q.z - p.z,
             d = Math.hypot(dx, dz);
-          if (d >= 1.08) continue;
+          if (p.grace || q.grace || d >= 1.08) continue;
           const x = d ? dx / d : 1,
             z = d ? dz / d : 0,
             k = (1.08 - d) / 2;
@@ -203,22 +224,46 @@ export function createGame(
         }
       for (const p of alive.sort((a, b) => distance(b) - distance(a)))
         if (distance(p) > radius + 0.12) {
+          p.lives--;
+          p.respawn = 1.35;
+          p.vx = p.vz = p.guard = p.burst = p.stun = 0;
+          if (p.lives > 0) continue;
           p.alive = false;
           out.unshift(p.id);
         }
       const left = players.filter((p) => p.alive);
       if (left.length <= 1 || time >= duration)
         results = [
-          ...left.sort((a, b) => distance(a) - distance(b)).map((p) => p.id),
+          ...left
+            .sort((a, b) => b.lives - a.lives || distance(a) - distance(b))
+            .map((p) => p.id),
           ...out,
         ];
     },
     snapshot: () => ({
       radius,
-      bumpers: radius > 3.4 ? bumpers.map((b) => ({ ...b })) : [],
-      fruit: radius > 3.4 ? fruit.map((b) => ({ ...b })) : [],
+      warning: rapids && time < 44 && time % 11 >= 9,
+      bumpers: !rapids && radius > 3.4 ? bumpers.map((b) => ({ ...b })) : [],
+      fruit: !rapids && radius > 3.4 ? fruit.map((b) => ({ ...b })) : [],
       players: players.map(
-        ({ id, x, z, cool, alive, burst, guard, guardCool, power, stun }) => ({
+        ({
+          id,
+          x,
+          z,
+          cool,
+          alive,
+          burst,
+          guard,
+          guardCool,
+          power,
+          stun,
+          lives,
+          respawn,
+          grace,
+        }) => ({
+          lives,
+          respawn,
+          grace,
           guard,
           guardCool,
           power,

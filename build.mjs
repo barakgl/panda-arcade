@@ -76,7 +76,7 @@ for (const [name, platform] of [
     legalComments: "eof",
   });
 }
-for (const f of ["index.html", "style.css"])
+for (const f of ["index.html", "style.css", "river.png"])
   await copyFile("src/" + f, "dist/" + f);
 await writeFile(
   "dist/THREE-LICENSE.txt",

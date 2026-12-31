@@ -517,6 +517,117 @@ body.game #stage {
     width: 100px;
   }
 }
+#riverRoom,
+#stock {
+  display: none;
+}
+.rapids #riverRoom,
+.rapids #stock {
+  display: block;
+  position: fixed;
+  left: 72px;
+  top: 18px;
+  color: #fff;
+  background: #102633dd;
+  border: 2px solid #b8dbd999;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 13px;
+  letter-spacing: 0.4px;
+}
+.rapids #stock {
+  top: auto;
+  bottom: 9px;
+  left: 16px;
+  color: #abe8ff;
+}
+.rapids #info {
+  top: 9px;
+  font: 1000 clamp(21px, 5vh, 34px)/1 system-ui;
+  border: 3px solid #eabb69;
+  border-radius: 16px;
+  background: linear-gradient(#305266, #14222e);
+  box-shadow:
+    0 0 0 3px #1d1822,
+    0 5px 0 #161b22a3,
+    inset 0 0 0 2px #192431;
+  padding: 4px 20px;
+  color: #fff;
+  text-shadow: 0 3px #070d19;
+}
+.rapids #tip {
+  top: clamp(53px, calc(5vh + 34px), 69px);
+  bottom: auto;
+  font-weight: 1000;
+  background: none;
+  color: white;
+  padding: 0;
+  text-shadow:
+    2px 2px #0d2030,
+    -2px -2px #0d2030,
+    2px -2px #0d2030,
+    -2px 2px #0d2030;
+  letter-spacing: 0.4px;
+}
+.rapids :is(#dash, #skill, #stick) {
+  background: linear-gradient(155deg, #d9f3fb80, #0c273970);
+  border: 3px solid #d8f2edaa;
+  box-shadow:
+    0 0 0 2px #14283877,
+    inset 0 0 0 4px #0c203040,
+    0 4px 9px #091d2260;
+  text-shadow: 0 2px 3px #061826;
+  font-weight: 1000;
+}
+.rapids #stick {
+  bottom: 52px;
+}
+.rapids #stick i {
+  background: #ffffffab;
+  border: 3px solid #fff;
+  box-shadow: 0 3px #1027386b;
+}
+.rapids :is(#dash, #skill) {
+  width: clamp(64px, 10vw, 110px);
+  height: clamp(64px, 10vw, 110px);
+  font-size: 14px;
+  padding: 0;
+  bottom: 36px;
+  right: 3%;
+}
+.rapids #dash {
+  right: calc(6% + clamp(64px, 10vw, 110px));
+}
+.rapids #skill:before,
+.rapids #dash:before {
+  display: block;
+  content: "❯❯";
+  font: bold 26px/1.25 system-ui;
+}
+.rapids #skill:before {
+  content: "◉";
+}
+.rapids #skill.armed {
+  background: #12788ebb;
+}
+@media (max-width: 600px) {
+  .rapids #riverRoom {
+    left: 10px;
+    top: 72px;
+    font-size: 10px;
+  }
+  .rapids #stock {
+    font-size: 11px;
+  }
+  .rapids #tip {
+    top: 66px;
+    font-size: 11px;
+  }
+  .rapids #stick {
+    width: 96px;
+    height: 96px;
+  }
+}
 @keyframes pop {
   from {
     transform: scale(0.87);

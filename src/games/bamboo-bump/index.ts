@@ -1,3 +1,4 @@
+import { river, lettering } from "./river";
 import { coast } from "../../coast";
 import * as T from "three";
 import { createGame } from "./rules";
@@ -5,8 +6,8 @@ import type { GameModule, Option, Plugin } from "../../types";
 const options: Option[] = [
   {
     id: "lagoon",
-    title: "Palm Lagoon",
-    description: "Bump · Guard & counter",
+    title: "Bamboo Rapids",
+    description: "Bump · 3 lives · Breakaway raft",
     color: "#62e8ae",
   },
   {
@@ -44,7 +45,8 @@ function create(): GameModule<Frame> {
       }
       if (!ctx || !assets) throw Error("Missing view");
       const { scene, camera } = ctx;
-      camera.position.set(0, 13, 9);
+      const rapids = config.id === "lagoon";
+      camera.position.set(0, 13, rapids ? 13 : 9);
       camera.lookAt(0, 0, 0);
       scene.background = new T.Color(
         config.id === "rush" ? 0x147894 : 0x10aac4,
@@ -99,7 +101,11 @@ function create(): GameModule<Frame> {
       stripe.rotation.x = -Math.PI / 2;
       stripe.position.y = 0.056;
       raft.add(stripe);
-      const animateSea = coast(scene, config.id);
+      raft.visible = !rapids;
+      const backdrop = rapids ? river(ctx) : undefined;
+      const animateSea = rapids ? undefined : coast(scene, config.id);
+      const callout = lettering("BUMP!", "#ffeb91", 1.24);
+      scene.add(callout);
       const bumpers = Array.from(
         { length: config.id === "rush" ? 3 : 2 },
         () => {
@@ -164,7 +170,7 @@ function create(): GameModule<Frame> {
       arrow.rotation.z = Math.PI;
       scene.add(arrow);
       const wave = new T.TorusGeometry(1, 0.018, 5, 32);
-      for (let i = 0; i < 19; i++) {
+      for (let i = 0; !rapids && i < 19; i++) {
         const w = new T.Mesh(wave, water);
         w.rotation.x = Math.PI / 2;
         w.position.set(
@@ -180,9 +186,23 @@ function create(): GameModule<Frame> {
         transparent: true,
       });
       const circle = new T.CircleGeometry(0.5, 24);
-      const rigs = players.map((p) => {
+      const rigs = players.map((p, i) => {
+        const tag = lettering(
+          p.id === net.me ? "YOU" : p.name.toUpperCase(),
+          p.id === net.me
+            ? "#7cddff"
+            : ["#ff9183", "#ffdf78", "#8dffab", "#f6a6f5"][i % 4],
+          0.84,
+        );
+        scene.add(tag);
+        const splash = new T.Mesh(
+          new T.TorusGeometry(1, 0.044, 6, 38),
+          new T.MeshBasicMaterial({ color: "#c9ffff", transparent: true }),
+        );
+        splash.rotation.x = Math.PI / 2;
+        scene.add(splash);
         const g = assets.character(p);
-        g.scale.set(1.23, 1.13, 1.16);
+        g.scale.setScalar(rapids ? 1.5 : 1.22);
         scene.add(g);
         const dark = new T.Mesh(circle, shadow);
         dark.rotation.x = -Math.PI / 2;
@@ -208,7 +228,7 @@ function create(): GameModule<Frame> {
           }),
         );
         scene.add(shield);
-        return { g, dark, halo, shield };
+        return { g, dark, halo, shield, tag, splash };
       });
       const confetti = new T.BoxGeometry(0.12, 0.16, 0.08);
       const bits = Array.from({ length: 24 }, (_, i) => {
@@ -226,7 +246,8 @@ function create(): GameModule<Frame> {
       draw = (dt, f) => {
         clock += dt;
         raft.scale.set(f.radius, 4, f.radius);
-        animateSea(dt);
+        animateSea?.(dt);
+        backdrop?.(dt, f.radius, f.warning);
         bumpers.forEach((m, i) => {
           const b = f.bumpers[i];
           m.visible = !!b;
@@ -246,8 +267,14 @@ function create(): GameModule<Frame> {
         const size = Math.max(4.45, f.radius + 1);
         camera.zoom = Math.min(
           camera.right / size,
-          camera.top / (size * 0.86 + 1.7),
+          camera.top / (rapids ? size * 0.705 + 1.8 : size * 0.86 + 1.7),
         );
+        if (rapids) {
+          const offset = camera.right > camera.top ? size * 0.084 : 0;
+          camera.position.y = 13 + offset;
+          camera.position.z = 13 - offset;
+          camera.updateMatrixWorld();
+        }
         camera.updateProjectionMatrix();
         if (hit !== f.hits) {
           hit = f.hits;
@@ -258,6 +285,9 @@ function create(): GameModule<Frame> {
         }
         pulse = Math.max(0, pulse - dt);
         camera.position.x = pulse * 0.34 * Math.sin(clock * 95);
+        callout.visible = pulse > 0 && rapids;
+        callout.position.set(ox, 2.5 + (1 - pulse) * 1.5, oz);
+        callout.material.rotation = 0.17;
         bits.forEach((b, i) => {
           b.visible = pulse > 0;
           if (!b.visible) return;
@@ -270,8 +300,23 @@ function create(): GameModule<Frame> {
           b.rotation.x = clock * 8;
         });
         f.players.forEach((p, i) => {
-          const { g, dark, halo, shield } = rigs[i];
-          g.visible = dark.visible = halo.visible = p.alive;
+          const { g, dark, halo, shield, tag, splash } = rigs[i];
+          const falling = rapids && p.respawn > 0;
+          const fall = 1.35 - p.respawn;
+          splash.visible = falling && fall > 0.24;
+          if (splash.visible) {
+            splash.position.set(p.x * 1.14, -0.02, p.z * 1.14);
+            splash.scale.setScalar(0.35 + fall * 1.22);
+            splash.material.opacity = 1 - fall / 1.35;
+          }
+          const returning = !g.visible && p.alive && !falling;
+          g.visible = (p.alive && !falling) || (falling && fall < 0.42);
+          dark.visible = halo.visible = p.alive && !falling;
+          tag.visible = rapids && dark.visible;
+          if (returning) {
+            g.position.x = p.x;
+            g.position.z = p.z;
+          }
           const a = first ? 1 : 1 - Math.exp(-dt * 22);
           const dx = p.x - g.position.x,
             dz = p.z - g.position.z;
@@ -284,8 +329,39 @@ function create(): GameModule<Frame> {
           g.position.x += dx * a;
           g.position.z += dz * a;
           g.position.y = 0.24 + Math.abs(Math.sin(clock * 8 + i)) * 0.075;
-          g.rotation.x = p.burst ? 0.14 : 0;
-          shield.visible = p.alive && p.guard > 0;
+          g.rotation.x = p.burst ? 0.28 : 0;
+          if (rapids) {
+            g.position.y += 0.09;
+            dark.position.y = 0.32;
+            halo.position.y = 0.34;
+            tag.position.set(g.position.x, 4.2, g.position.z);
+            const labelTop =
+              ((4.2 - g.position.z - camera.position.y + camera.position.z) *
+                0.707 *
+                camera.zoom) /
+              camera.top;
+            if (
+              labelTop > 0.61 &&
+              (Math.abs(g.position.x) * camera.zoom) / camera.right < 0.25
+            ) {
+              tag.position.set(
+                g.position.x +
+                  ((g.position.x > 0 ? -1 : 1) * 3.28) / camera.zoom,
+                2.6,
+                g.position.z,
+              );
+            }
+            tag.scale
+              .set(4.57 * 0.85, 0.85, 1)
+              .multiplyScalar(Math.min(1, 1.25 / camera.zoom));
+            if (falling) {
+              g.position.x = p.x * (1 + 0.42 * fall);
+              g.position.z = p.z * (1 + 0.42 * fall);
+              g.position.y = 0.3 + fall * 5 - 19 * fall * fall;
+              g.rotation.x = fall * 6;
+            } else if (p.grace > 0.77) g.position.y += (p.grace - 0.77) * 9;
+          }
+          shield.visible = p.alive && (p.guard > 0 || p.grace > 0);
           shield.position.set(g.position.x, 1.34, g.position.z);
           halo.material.color.set(
             p.power
@@ -300,7 +376,7 @@ function create(): GameModule<Frame> {
             p.power ? 1.25 + 0.15 * Math.sin(clock * 12) : 1,
           );
           if (p.id === net.me) {
-            arrow.visible = p.alive;
+            arrow.visible = p.alive && !rapids;
             arrow.position.set(
               g.position.x,
               3.23 + Math.sin(clock * 5) * 0.12,

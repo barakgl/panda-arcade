@@ -51,10 +51,13 @@ const origin = lan
       ? "http://127.0.0.1:" + port
       : "";
 const files = new Map(
-  ["index.html", "client.js", "style.css", "THREE-LICENSE.txt"].map((f) => [
-    "/" + f,
-    readFileSync(new URL(f, import.meta.url)),
-  ]),
+  [
+    "index.html",
+    "client.js",
+    "style.css",
+    "river.png",
+    "THREE-LICENSE.txt",
+  ].map((f) => ["/" + f, readFileSync(new URL(f, import.meta.url))]),
 );
 const serve: RequestListener = (req, res) => {
   if (
@@ -75,13 +78,15 @@ const serve: RequestListener = (req, res) => {
   res
     .writeHead(200, {
       "Content-Type":
-        (path.endsWith(".js")
-          ? "application/javascript"
-          : path.endsWith(".css")
-            ? "text/css"
-            : path.endsWith(".txt")
-              ? "text/plain"
-              : "text/html") + "; charset=utf-8",
+        (path.endsWith(".png")
+          ? "image/png"
+          : path.endsWith(".js")
+            ? "application/javascript"
+            : path.endsWith(".css")
+              ? "text/css"
+              : path.endsWith(".txt")
+                ? "text/plain"
+                : "text/html") + "; charset=utf-8",
       "Cache-Control": "no-cache",
       "X-Content-Type-Options": "nosniff",
     })

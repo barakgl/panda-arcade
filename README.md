@@ -2,13 +2,21 @@
 
 A Three.js party game for 1–8 players on one network or an online room. Vote for **Bamboo Bump** or **Panda Football**.
 
-In **Bamboo Bump**, dash into rivals to knock them off the raft. Tap Guard just before impact to reflect a hit. The shield lasts about half a second and takes 2.6 seconds to recharge. Mangoes give four seconds of stronger, faster dashes. Watch the rotating bumpers and use their rebound to change direction. Palm Lagoon and Frost Float last up to 55 seconds. Mango Rush has three faster bumpers and lasts up to 38 seconds.
+In **Bamboo Bump**, dash into rivals to knock them off the raft. Tap Guard just before impact to reflect a hit. The shield lasts about half a second and takes 2.6 seconds to recharge.
+
+- **Bamboo Rapids** replaces Palm Lagoon. You have three lives. When the perimeter flashes, move inward before the outer logs break away. This happens every 11 seconds. You get one second of protection after returning to the raft. At 55 seconds, the player with the most lives wins. Distance to the center breaks ties.
+- **Mango Rush** has three rotating bumpers and lasts up to 38 seconds. Grab a mango for four seconds of stronger, faster dashes.
+- **Frost Float** has slippery footing, two rotating bumpers and mango boosts. Survive for up to 55 seconds.
 
 **Panda Football** lasts two minutes. Follow the white marker and shoot in the direction of your scoreboard arrow. Run into the ball to kick it, or press and hold the blue button near a slow ball to dribble. Aim with the stick and release to shoot. The shot reaches full power in about a second and fires automatically after 1.65 seconds. In 2v2, release quickly toward your teammate to lead a pass. Dash through an opponent to steal and cross yellow pads to accelerate. Turn your phone sideways for a sideline view. Play solo against the bot, 1v1 or 2v2. Both winning teammates earn a trophy. With three or five to eight players, either goal counts for the last player to touch the ball. Ties for first award no trophies.
 
 <img src="docs/home.png" width="235" alt="Cardboard player and room controls"> <img src="docs/portrait.png" width="235" alt="Bamboo Bump with touch controls">
 
 <img src="docs/football.png" width="475" alt="Panda Football from the sideline">
+
+<img src="docs/rapids.png" width="640" alt="Bamboo Rapids on the forest river">
+
+See the [game design notes](ART-DIRECTION.md) for the vehicle and platform game concepts.
 
 ## Quick start
 
@@ -21,7 +29,7 @@ npm test
 npm start
 ```
 
-Open [localhost:8787](http://localhost:8787). Tap **Choose character** to pick a cardboard player, outfit, hat and scarf. You can use a nickname. Create a room and tap the QR image to enlarge it. Friends can scan it or visit the same host and enter the four letters. The host starts a 20-second vote. Once the game loads, everyone sees the same three-second countdown before play begins. A white marker marks your player. Drag the left stick to move and tap Dash while moving. On desktop, move with the arrow keys, dash with Space and use E for Guard or ball control. In Bamboo Bump, the last player standing wins a trophy. If time runs out, closest to the centre wins.
+Open [localhost:8787](http://localhost:8787). Tap **Choose character** to pick a cardboard player, outfit, hat and scarf. You can use a nickname. Create a room and tap the QR image to enlarge it. Friends can scan it or visit the same host and enter the four letters. The host starts a 20-second vote. Once the game loads, everyone sees the same three-second countdown before play begins. A white marker marks your player. Drag the left stick to move and tap Dash while moving. On desktop, move with the arrow keys, dash with Space and use E for Guard or ball control. In Bamboo Bump, the last player standing wins a trophy. In the single-life modes, closest to the center wins at time.
 
 ### Hotspot and Wi-Fi
 

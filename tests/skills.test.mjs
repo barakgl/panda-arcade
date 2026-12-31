@@ -6,6 +6,21 @@ import { football } from "../dist/football.js";
 function tick(g, n) {
   for (let i = 0; i < n; i++) g.update(1 / 60);
 }
+test("rapids costs a life per fall and gives protection on return", () => {
+  const g = createGame(["a", "b"], "lagoon");
+  assert.equal(g.snapshot().players[0].lives, 3);
+  g.onInput("a", [0, 1, 0]);
+  tick(g, 120);
+  assert.equal(g.snapshot().players[0].lives, 2);
+  g.onInput("a", [0, 0, 0]);
+  tick(g, 20);
+  assert.ok(g.snapshot().players[0].grace > 0);
+  tick(g, 465);
+  assert.ok(g.snapshot().warning);
+  const before = g.snapshot().radius;
+  tick(g, 60);
+  assert.ok(g.snapshot().radius < before - 1);
+});
 test("players spawn clear of moving bumpers in every arena", () => {
   for (const mode of ["lagoon", "ice", "rush"]) {
     for (let n = 2; n <= 8; n++) {
