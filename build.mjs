@@ -63,6 +63,12 @@ await build({
   format: "esm",
   platform: "node",
 });
+await build({
+  entryPoints: ["src/games/race/rules.ts"],
+  outfile: "dist/race.js",
+  format: "esm",
+  platform: "node",
+});
 for (const [name, platform] of [
   ["client", "browser"],
   ["server", "node"],

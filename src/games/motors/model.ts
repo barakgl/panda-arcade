@@ -77,11 +77,11 @@ export function solid() {
   }
   return { box, add, build };
 }
-export function car(team: number, number: number) {
+export function car(team: number, number: number, color = teams[team]) {
   const group = new T.Group(),
     body = solid(),
     { box, add } = body;
-  const paint = teams[team],
+  const paint = color,
     rubber = "#151925",
     glass = "#29435b",
     chrome = "#b3c9d5";

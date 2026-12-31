@@ -110,6 +110,18 @@
         aria-label="Pitch radar"
       ></canvas>
       <div id="driver"></div>
+      <button id="view" title="Change camera distance">Wide</button>
+      <div id="steering" class="drivePad">
+        <button data-axis="-1" aria-label="Steer left">❮</button
+        ><button data-axis="1" aria-label="Steer right">❯</button>
+      </div>
+      <div id="pedals" class="drivePad">
+        <button data-axis="1" aria-label="Brake and reverse">
+          ▼<small>REV</small></button
+        ><button data-axis="-1" aria-label="Accelerate">
+          ▲<small>GAS</small>
+        </button>
+      </div>
       <button id="drift">DRIFT</button>
       <div id="info"></div>
       <div id="call"></div>

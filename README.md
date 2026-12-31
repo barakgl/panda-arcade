@@ -1,6 +1,20 @@
 # Panda Arcade
 
-A Three.js party game for 1–8 players on one network or an online room. Vote for **Bamboo Bump**, **Panda Football** or **Hatchback Football**.
+A Three.js party game for 1–8 players on one network or an online room. Vote for **Panda Race**, **Bamboo Bump** or either version of **Football**.
+
+### Driving controls
+
+Use your left thumb for steering and your right thumb for Gas or Reverse. Hold Reverse to brake before backing up. Slide between the two buttons on either side to change direction. Slide up from a steering arrow to drift while turning. Slide up from Gas to boost in Football or use your item in Race without letting go of the accelerator.
+
+Tap **Wide** to cycle through High, Close and Wide. The browser remembers the last view for both driving games.
+
+### Panda Race
+
+Bamboo Valley is a three-lap circuit with steering assistance around bends. Steer to avoid the outer rail, take the inside line and hit turquoise speed strips. Hold Drift while steering at speed. Release when the drift button says **LET GO** to get a short boost.
+
+Drive through a question cube to store one item. Turbo gives a burst of speed. Melon rolls ahead in your lane and spins the first rival it hits. Tap the item or press Space to use it. The first finisher starts a 20-second countdown for everyone else, subject to the three-minute race limit. Unfinished drivers rank by distance traveled.
+
+<img src="docs/race.png" width="690" alt="Bamboo Valley with split steering and pedals, lap counter and minimap">
 
 ### Hatchback Football
 
@@ -8,11 +22,11 @@ Choose **Football → Hatchbacks** for a two-minute red vs blue match. A bot joi
 
 | Action | Touch | Keyboard |
 | --- | --- | --- |
-| Accelerate or reverse | Push stick up or down | ↑ or ↓ |
-| Steer | Move stick left or right | ← or → |
-| Boost | Hold Boost | Hold Space |
+| Accelerate or reverse | Gas or Rev | W or S, ↑ or ↓ |
+| Steer | Left or right arrow | A or D, ← or → |
+| Boost | Hold Boost or slide up from Gas | Hold Space |
 | Jump | Tap Jump | E |
-| Drift | Hold Drift while steering | Hold Shift while steering |
+| Drift | Hold Drift or slide up from either steering arrow | Hold Shift while steering |
 
 Collect yellow pads to restore up to 45 percentage points of boost. Each pad recharges in five seconds. The team with the most goals wins a trophy for each player. A tie gives no trophies.
 

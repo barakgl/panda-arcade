@@ -1,3 +1,4 @@
+import { view } from "../../driving";
 import * as T from "three";
 import type { GameModule, Plugin } from "../../types";
 import { motors, ballRadius, type MotorFrame } from "./rules";
@@ -135,7 +136,8 @@ function create(): GameModule<MotorFrame> {
       const puff = new T.Object3D();
       let emit = 0;
       const me = players.findIndex((p) => p.id === net.me);
-      let chaseOffset = 0.46,
+      let zoom = 1,
+        chaseOffset = 0.18,
         time = 0,
         first = true,
         yaw = 0,
@@ -231,7 +233,8 @@ function create(): GameModule<MotorFrame> {
         smoke.frustumCulled = false;
         smoke.instanceMatrix.needsUpdate = true;
         const portrait = camera.aspect < 1;
-        const fov = (portrait ? 83 : 58) + (p.boost ? 7 : 0);
+        zoom += ([1.4, 1.83, 1][view] - zoom) * (first ? 1 : dt * 7);
+        const fov = (portrait ? 83 : 58) + (p.boost ? 4 : 0);
         camera.fov += (fov - camera.fov) * (first ? 1 : dt * 7);
         camera.updateProjectionMatrix();
         yaw += angle(p.yaw - yaw) * (first ? 1 : 1 - Math.exp(-dt * 9));
@@ -240,14 +243,14 @@ function create(): GameModule<MotorFrame> {
           ? 0
           : p.drift
             ? p.steer * 0.44
-            : 0.46 * Math.max(0, 1 - velocity * 2.8);
+            : 0.18 * Math.max(0, 1 - velocity * 2.8);
         chaseOffset += (offset - chaseOffset) * (first ? 1 : dt * 3.9);
         const dx = Math.sin(yaw + chaseOffset),
           dz = Math.cos(yaw + chaseOffset),
-          dist = portrait ? 8.7 : 7.45;
+          dist = (portrait ? 8.7 : 7.45) * zoom;
         camera.position.set(
           focus.x + dx * dist,
-          3.85 + focus.y * 0.5,
+          3.85 + (zoom - 1) * 6.4 + focus.y * 0.5,
           focus.z + dz * dist,
         );
         const ballAlong = (focus.x - b.x) * dx + (focus.z - b.z) * dz;
@@ -256,9 +259,9 @@ function create(): GameModule<MotorFrame> {
             ? Math.max(0, b.y - 3) * Math.min(0.74, 7 / Math.max(1, ballAlong))
             : 0;
         camera.lookAt(
-          focus.x - Math.sin(yaw) * 5,
+          focus.x - Math.sin(yaw) * (5 * zoom),
           1.15 + focus.y * 0.5 + lift,
-          focus.z - Math.cos(yaw) * 5,
+          focus.z - Math.cos(yaw) * (5 * zoom),
         );
         first = false;
       };

@@ -819,6 +819,188 @@ body:has(#vote:not([hidden])) #panel {
     height: 98px;
   }
 }
+#view,
+.drivePad,
+.motors #stick {
+  display: none;
+}
+.motors {
+  --key: clamp(56px, min(16vw, 17vh), 82px);
+  --bottom: max(14px, env(safe-area-inset-bottom));
+  --left: max(3vw, env(safe-area-inset-left));
+  --right: max(3vw, env(safe-area-inset-right));
+}
+.motors .drivePad {
+  position: fixed;
+  bottom: var(--bottom);
+  display: flex;
+  gap: 9px;
+  touch-action: none;
+  z-index: 6;
+}
+#steering {
+  left: var(--left);
+}
+#pedals {
+  right: var(--right);
+}
+.drivePad button,
+.motors #view {
+  color: white;
+  background: #111f34bc;
+  border: 2px solid #fff9;
+  box-shadow:
+    inset 0 -5px #0003,
+    0 3px 7px #08182e4a;
+  text-shadow: 0 2px #0005;
+  touch-action: none;
+  font-weight: 900;
+  padding: 0;
+}
+.drivePad button {
+  font-size: 27px;
+  width: var(--key);
+  height: var(--key);
+  border-radius: 22px;
+  line-height: 1;
+}
+.drivePad button.pressed {
+  transform: translateY(2px);
+  background: #0485d3ed !important;
+  border-color: white;
+}
+#pedals button:first-child {
+  background: #863440db;
+}
+#pedals button:last-child {
+  background: #127558e6;
+}
+#pedals small {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.motors #view {
+  display: block;
+  position: fixed;
+  right: 73px;
+  top: 15px;
+  z-index: 6;
+  min-height: 34px;
+  font-size: 13px;
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+.motors #view:before {
+  content: "◉ ";
+  color: #ffda70;
+}
+.motors #driver {
+  left: var(--left);
+  bottom: calc(var(--bottom) + var(--key) + 18px);
+  font-size: 11px;
+  padding: 3px 7px;
+}
+.motors #driver img {
+  width: 24px;
+  height: 24px;
+}
+.motors :is(#skill, #dash, #drift) {
+  width: var(--key);
+  height: var(--key);
+  bottom: calc(var(--bottom) + var(--key) + 12px);
+}
+.motors #dash {
+  right: var(--right);
+  font-size: 14px;
+}
+.motors #skill {
+  right: calc(var(--right) + var(--key) + 9px);
+}
+.motors #drift {
+  left: calc(var(--left) + var(--key) + 9px);
+  right: auto;
+  font-size: 12px;
+}
+.motors #driver {
+  bottom: calc(var(--bottom) + 2 * var(--key) + 20px);
+}
+@media (max-width: 650px) {
+  .motors #view {
+    top: 56px;
+    left: 13px;
+    right: auto;
+  }
+  .motors #riverRoom {
+    top: 95px;
+  }
+  .motors #driver {
+    bottom: auto;
+    top: 129px;
+  }
+}
+@media (max-height: 425px) {
+  .motors #radar {
+    width: 82px;
+    top: 59px;
+  }
+  .motors #driver {
+    top: 64px;
+    bottom: auto;
+    left: 14px;
+  }
+  .motors #view {
+    left: auto;
+    right: 69px;
+    top: 17px;
+  }
+  .motors #riverRoom {
+    display: none;
+  }
+}
+.bumpCard:before {
+  content: "BAMBOO BUMP";
+}
+.motors.racing #skill {
+  display: none;
+}
+.motors.racing #dash {
+  background: #163149dc;
+  font-size: 12px;
+}
+.motors.racing #dash:not(:disabled) {
+  background: #923ae3dd;
+  outline: 3px solid #ffdc75;
+}
+.motors.racing #dash:after {
+  display: none;
+}
+.motors.racing #info {
+  background: #202c42;
+  word-spacing: 2px;
+}
+.motors.racing #drift {
+  background: linear-gradient(to top, #1688c1df var(--charge), #12223ad9 0);
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  #vote #cards .footballCard button {
+    padding: 4px 6px;
+    min-height: 35px;
+  }
+  .footballCard {
+    padding-bottom: 5px;
+    gap: 5px;
+  }
+  .footballCard:before {
+    padding-top: 2px;
+  }
+  #vote #voteHint {
+    margin-top: 5px;
+  }
+}
+.motors :is(#dash, #drift).pressed {
+  outline: 3px solid #ffca42;
+}
 @keyframes pop {
   from {
     transform: scale(0.87);

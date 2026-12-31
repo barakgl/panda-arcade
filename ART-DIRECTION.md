@@ -10,9 +10,9 @@ The forest river plate is an adaptation of the supplied concept. The raft, rope,
 
 The Football card offers on-foot play or a two-minute hatchback match. The chase camera follows red and blue cars with a numbered plate and a driver portrait. Team colors identify the goals and vehicles. The radar and directional cue help drivers find the ball while turning. The arena includes a banked grandstand, floodlights, boost pads and an oversized bouncing ball. Check car handling and camera comfort on real phones before reusing them for Race.
 
-## Panda Race · planned
+## Panda Race · playable
 
-Reuse the car handling from the stadium. Frame a three-lap bamboo valley circuit from behind the driver. Use legible landmarks, a bamboo gateway, pagodas, dirt shoulders and chevron signs. Test one fork and one shortcut before introducing pickups, rolling watermelons, drift sparks and a track minimap. Keep the original standalone Race project independent.
+Bamboo Valley shares the stadium hatchbacks, camera presets and split driving controls. The three-lap circuit uses track-relative steering assistance. Bamboo arches, pagodas, chevron signs and a minimap guide the driver. Crates supply turbo or rolling watermelons. A fork and shortcut remain future track work. The original standalone Race project stays independent.
 
 ## Panda Brawl · planned
 
