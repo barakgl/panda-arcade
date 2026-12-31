@@ -34,7 +34,13 @@ test("2v2 awards both teammates a trophy before clearing results", () => {
     r.handle("a", { t, rev: r.rev, roundId: r.roundId, ...data });
   send("start");
   send("vote", { id: "football" });
-  for (let i = 0; i < 1300 && r.phase !== "PLAYING"; i++) r.tick(STEP);
+  for (let i = 0; i < 20 / STEP && r.phase !== "COUNTDOWN"; i++) r.tick(STEP);
+  assert.equal(r.phase, "COUNTDOWN");
+  for (let second = 20; second > 0; second--) {
+    assert.equal(r.state().seconds, second);
+    assert.equal(r.state().frame.seconds, 120);
+    for (let i = 0; i < 1 / STEP; i++) r.tick(STEP);
+  }
   assert.equal(r.phase, "PLAYING");
   for (let i = 0; i < 7200; i++) {
     if (i < 100) send("i", { v: i < 22 ? [1, 0, 0] : [0, -1, 0] });

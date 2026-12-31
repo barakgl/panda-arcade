@@ -43,7 +43,12 @@ test("only the host can start, votes tie, readiness gated by round and phase", (
   r.handle("b", packet(r, "ready"));
   r.tick(STEP);
   assert.equal(r.phase, "COUNTDOWN");
-  advance(r, 3.1);
+  assert.equal(r.state().seconds, 20);
+  advance(r, 19);
+  assert.equal(r.state().seconds, 1);
+  r.handle("a", packet(r, "i", { v: [1, 0, 1] }));
+  assert.equal(r.last.size, 0);
+  advance(r, 1);
   assert.equal(r.phase, "PLAYING");
   r.handle("a", { ...packet(r, "i", { v: [1, 1, 1] }), roundId: 0 });
   assert.equal(r.last.size, 0);

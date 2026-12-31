@@ -19,7 +19,7 @@ npm test
 npm start
 ```
 
-Open [localhost:8787](http://localhost:8787). Tap **Choose character** to pick a cardboard player, outfit, hat and scarf. You can use a nickname. Create a room and tap the QR image to enlarge it. Friends can scan it or visit the same host and enter the four letters. The host starts voting. A white marker mark your player. Drag the left stick to move and tap Dash while moving. Desktop controls use arrow keys and Space. In Bamboo Bump, the last player standing wins a trophy. If time runs out, closest to the centre wins.
+Open [localhost:8787](http://localhost:8787). Tap **Choose character** to pick a cardboard player, outfit, hat and scarf. You can use a nickname. Create a room and tap the QR image to enlarge it. Friends can scan it or visit the same host and enter the four letters. The host starts an eight-second vote. Once the game loads, everyone sees the same 20-second countdown before play begins. A white marker mark your player. Drag the left stick to move and tap Dash while moving. Desktop controls use arrow keys and Space. In Bamboo Bump, the last player standing wins a trophy. If time runs out, closest to the centre wins.
 
 ### Hotspot and Wi-Fi
 

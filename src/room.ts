@@ -198,7 +198,7 @@ export class Room {
           !this.remaining ||
           this.roster.every((p) => p.bot || !p.online || this.ready.has(p.id))
         )
-          this.change("COUNTDOWN", 3);
+          this.change("COUNTDOWN", 20);
         break;
       case "COUNTDOWN":
         if (!this.remaining) this.change("PLAYING");
@@ -238,7 +238,8 @@ export class Room {
       roundId: this.roundId,
       rev: this.rev,
       host: this.host,
-      seconds: Math.ceil(this.remaining),
+      // Ignore fractional tick drift at whole-second boundaries.
+      seconds: Math.max(0, Math.ceil(this.remaining - 1e-9)),
       choice: this.choice,
       ties: this.ties,
       players: this.roster.length ? this.roster : [...this.people.values()],

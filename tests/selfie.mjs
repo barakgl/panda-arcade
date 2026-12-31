@@ -88,7 +88,7 @@ try {
   await q.tap("#vote-rush");
   await q.waitForSelector("body.game #call:empty", {
     state: "attached",
-    timeout: 25000,
+    timeout: 45000,
   });
   await q.waitForTimeout(350);
   await shot(q, "selfieRound");
