@@ -1,6 +1,10 @@
 # Panda Arcade
 
-A Three.js party game for 1–8 players on one network or an online room. The first playable game is **Bamboo Bump**. Stay on a shrinking raft and dash into your rivals. Play solo against another member of the cast or invite friends. Palm Lagoon, Mango Rush and Frost Float change the pace and traction.
+A Three.js party game for 1–8 players on one network or an online room. Vote for **Bamboo Bump** or **Panda Football**.
+
+**Bamboo Bump** Stay on a shrinking raft and dash into your rivals. Play solo against another member of the cast or invite friends. Palm Lagoon, Mango Rush and Frost Float change the pace and traction.
+
+**Panda Football** lasts two minutes. Follow the white marker and shoot in the direction of your scoreboard arrow. Run into the ball to kick, dash for power and cross yellow pads for a speed boost. Play solo against the bot, 1v1 or 2v2. Both winning teammates earn a trophy. With three or five to eight players, either goal counts for the last player to touch the ball. Ties for first award no trophies.
 
 <img src="docs/home.png" width="235" alt="Cardboard player and room controls"> <img src="docs/portrait.png" width="235" alt="Bamboo Bump with touch controls">
 
@@ -15,7 +19,7 @@ npm test
 npm start
 ```
 
-Open [localhost:8787](http://localhost:8787). Tap **Choose character** to pick a cardboard player, outfit, hat and scarf. You can use a nickname. Create a room and tap the QR image to enlarge it. Friends can scan it or visit the same host and enter the four letters. The host starts voting. An arrow and white ring mark your player. Drag the left stick to move and tap Dash while moving. Desktop controls use arrow keys and Space. Last player standing wins a trophy. If time runs out, closest to the centre wins.
+Open [localhost:8787](http://localhost:8787). Tap **Choose character** to pick a cardboard player, outfit, hat and scarf. You can use a nickname. Create a room and tap the QR image to enlarge it. Friends can scan it or visit the same host and enter the four letters. The host starts voting. A white marker mark your player. Drag the left stick to move and tap Dash while moving. Desktop controls use arrow keys and Space. In Bamboo Bump, the last player standing wins a trophy. If time runs out, closest to the centre wins.
 
 ### Hotspot and Wi-Fi
 
@@ -36,13 +40,13 @@ Rooms and scores are ephemeral. A refresh in the same tab resumes a seat for 40 
 - src/GameHost.ts owns the single renderer, dynamic pixel ratio, context recovery and scene lifetime. src/assets.ts uses the Panda Race cardboard heads, clothing and skinned runner rig. src/audio.js reuses its Web Audio effects.
 - src/games/bamboo-bump is the reference plugin. See [Contributing](CONTRIBUTING.md) for the module contract.
 
-Panda Race integration, Brawl and Football are future increments. The default roster includes the nine illustrated cardboard players from Panda Race. The character definitions in src/crew/friends.js contain drawing parameters and first names. No photographs are needed.
+Panda Race integration and Brawl are future increments. The default roster includes the nine illustrated cardboard players from Panda Race. The character definitions in src/crew/friends.js contain drawing parameters and first names. No photographs are needed.
 
 For a local replacement roster, provide private/friends.js using the same format and rebuild. This folder is ignored by Git. Local overrides default to localhost. Anyone with access to the running game can retrieve its roster. Set DEFAULT_CAST=1 to build with the repository roster instead.
 
 ## Optional selfies
 
-Choose **Choose character → Selfie**. Take a photo or use the file picker. Drag to center your face, zoom, preview and save. You can select an illustration instead, replace the selfie or delete it. Camera availability depends on the device. The file picker works without a camera stream.
+Open **Choose character → Selfie**. Take a photo or use the file picker. Drag to center your face, zoom, preview and save. You can select an illustration instead, replace the selfie or delete it. Camera availability depends on the device. The file picker works without a camera stream.
 
 The browser stores a 96×96 cropped face locally for this site. Sharing requires confirmation when entering a new room. Only the crop goes to the server and room participants. Photos are separate from gameplay updates, never written to the suggestion log, and removed from host memory on Leave or after the reconnect window expires. Participants can save what they see. Use a trusted network on HTTP.
 

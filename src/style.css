@@ -765,6 +765,24 @@ body:has(#wardrobe[open]) #edit {
   overscroll-behavior: contain;
 }
 @media (max-height: 540px) and (orientation: landscape) {
+  #vote > label {
+    display: none;
+  }
+  #vote h2 {
+    font-size: 20px;
+    margin: 0 0 9px;
+  }
+  #voteHint {
+    margin: 10px 0 0;
+    font-size: 12px;
+  }
+  #cards {
+    gap: 9px;
+  }
+  #cards .card {
+    padding: 5px 10px;
+    min-height: 46px;
+  }
   #photoTools {
     margin-bottom: 6px;
   }

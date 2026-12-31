@@ -44,6 +44,7 @@ export class Room {
   ready = new Set<string>();
   votes: Record<string, string> = {};
   roster: Player[] = [];
+  outcome?: ReturnType<NonNullable<GameModule["outcome"]>>;
   ranking: string[] = [];
   choice = "";
   ties: string[] = [];
@@ -207,8 +208,11 @@ export class Room {
         const r = this.game!.getResults();
         if (r) {
           this.ranking = [...r];
-          const winner = this.people.get(r[0]);
-          if (winner) winner.score++;
+          this.outcome = this.game!.outcome?.();
+          for (const id of this.outcome?.winners ?? [r[0]]) {
+            const winner = this.people.get(id);
+            if (winner) winner.score++;
+          }
           for (const p of this.roster) this.neutral(p.id);
           this.change("RESULTS", 7);
           this.game!.dispose();
@@ -220,6 +224,7 @@ export class Room {
         if (!this.remaining) {
           this.roster = [];
           this.ranking = [];
+          this.outcome = undefined;
           this.choice = "";
           this.votes = {};
           this.change("LOBBY");
@@ -239,6 +244,7 @@ export class Room {
       players: this.roster.length ? this.roster : [...this.people.values()],
       votes: this.votes,
       ranking: this.ranking,
+      outcome: this.outcome,
       options: this.options.map((o) => o.id),
       frame: this.game?.snapshot(),
     };

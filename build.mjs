@@ -1,7 +1,9 @@
 import { build } from "esbuild";
 import { existsSync } from "node:fs";
 const privateRoster =
-  existsSync("private/friends.js") && !process.env.DEFAULT_CAST && !process.env.DEMO_CAST;
+  existsSync("private/friends.js") &&
+  !process.env.DEFAULT_CAST &&
+  !process.env.DEMO_CAST;
 console.log(
   privateRoster
     ? "Using private local roster. Do not publish dist."
@@ -46,6 +48,12 @@ const registry = {
 await build({
   entryPoints: ["src/games/bamboo-bump/rules.ts"],
   outfile: "dist/rules.js",
+  format: "esm",
+  platform: "node",
+});
+await build({
+  entryPoints: ["src/games/football/rules.ts"],
+  outfile: "dist/football.js",
   format: "esm",
   platform: "node",
 });

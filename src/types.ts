@@ -55,6 +55,11 @@ export interface GameModule<S = unknown> {
   ): void;
   onInput(id: string, input: Input): void;
   update(dt: number): void;
+  outcome?(): {
+    winners: string[];
+    summary: string;
+    goals: Record<string, number>;
+  };
   getResults(): string[] | null;
   dispose(): void;
   snapshot(): S;

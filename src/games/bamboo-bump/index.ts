@@ -5,19 +5,19 @@ const options: Option[] = [
   {
     id: "lagoon",
     title: "Palm Lagoon",
-    description: "Classic raft",
+    description: "Bamboo Bump · Classic",
     color: "#62e8ae",
   },
   {
     id: "rush",
     title: "Mango Rush",
-    description: "Rapid dashes",
+    description: "Bamboo Bump · Rapid dash",
     color: "#ffbb49",
   },
   {
     id: "ice",
     title: "Frost Float",
-    description: "Slippery deck",
+    description: "Bamboo Bump · Slippery",
     color: "#8aceff",
   },
 ];

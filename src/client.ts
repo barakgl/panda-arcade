@@ -101,7 +101,7 @@ button("full").onclick = () => {
   else notify("Rotate your phone for a wider view");
 };
 function send(m: object) {
-  if (ws?.readyState === 1 && ws.bufferedAmount < 4096)
+  if (ws?.readyState === 1 && ws.bufferedAmount < 65536)
     ws.send(JSON.stringify({ ...m, roundId: state?.roundId, rev: state?.rev }));
 }
 function connect() {
@@ -413,7 +413,13 @@ function list(id: string, players: Player[], rank = false) {
     row.append(
       portrait(p.who, p.id),
       dot,
-      (rank ? i + 1 + ". " : "") +
+      (rank
+        ? state?.outcome
+          ? (state.outcome.winners.includes(p.id) ? "★ " : "") +
+            state.outcome.goals[p.id] +
+            " ⚽ "
+          : i + 1 + ". "
+        : "") +
         p.name +
         (p.id === me ? " (you)" : "") +
         (p.online ? "" : " · away"),
@@ -475,8 +481,8 @@ function render(s: State) {
       active = "";
       panel("results");
       const ranked = s.ranking.map((id) => s.players.find((p) => p.id === id)!);
-      preview(ranked[0]);
-      text("champ", ranked[0].name + " wins!");
+      preview(s.outcome && !s.outcome.winners.length ? undefined : ranked[0]);
+      text("champ", s.outcome?.summary || ranked[0].name + " wins!");
       list("places", ranked, true);
       sound.cup();
     }
@@ -506,7 +512,7 @@ function render(s: State) {
       s.choice
         ? s.ties.length > 1
           ? "Tie! Spinning…"
-          : "Raft selected!"
+          : "Game selected!"
         : "Tap a card to vote",
     );
     for (const id of s.options) {
@@ -558,16 +564,32 @@ function render(s: State) {
     }
     const f = s.frame as any,
       player = f?.players?.find((p: Player) => p.id === me);
-    text("info", host.module!.title + " · " + (f?.seconds ?? 0) + "s");
+    const label = f?.points
+      ? f.teams
+        ? "Red " +
+          f.points[0] +
+          "–" +
+          f.points[1] +
+          " Blue · " +
+          (player?.team ? "↓" : "↑")
+        : "You " + f.points[player?.team] + " · Best " + Math.max(...f.points)
+      : host.module!.title;
+    text("info", label + " · " + (f?.seconds ?? 0) + "s");
     text(
       "call",
       s.phase === "LOADING"
-        ? "Stay on the raft!"
+        ? f?.points
+          ? f.teams
+            ? "Dash to shoot!"
+            : "Score either end!"
+          : "Stay on the raft!"
         : s.phase === "COUNTDOWN"
           ? String(s.seconds)
-          : player?.alive === false
-            ? "Out! Spectating"
-            : "",
+          : f?.goal
+            ? "GOAL!"
+            : player?.alive === false
+              ? "Out! Spectating"
+              : "",
     );
     text("dash", player?.cool > 0 ? player.cool.toFixed(1) : "DASH");
     button("dash").disabled = player?.cool > 0;
