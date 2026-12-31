@@ -43,9 +43,9 @@ try {
   await p.waitForSelector("body.game #call:empty", { state: "attached" });
   await screenshot(p, "football");
   await screenshot(q, "pitch");
-  await q.keyboard.down("ArrowRight");
+  await q.keyboard.down("ArrowDown");
   await q.waitForTimeout(800);
-  await q.keyboard.up("ArrowRight");
+  await q.keyboard.up("ArrowDown");
   await p.keyboard.down("ArrowUp");
   await p.waitForTimeout(1200);
   await p.keyboard.up("ArrowUp");

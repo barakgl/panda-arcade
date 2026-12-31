@@ -51,7 +51,7 @@ export function createAssets() {
     parts.armL.rotation.z = 0.14;
     parts.armR.rotation.z = -0.14;
     let phase = 0;
-    g.userData.animate = (speed: number, dt: number) => {
+    g.userData.animate = (speed: number, dt: number, cameraYaw = 0) => {
       phase += dt * (speed > 0.04 ? 10 : 2);
       run(phase);
       for (const bone of [
@@ -67,7 +67,12 @@ export function createAssets() {
         parts[bone].rotation.x *= speed > 0.04 ? 0.82 : 0.1;
       }
       // Tilt the cutout and attached hat towards the overhead camera.
-      parts.head.rotation.set(-0.69, -g.rotation.y * 0.72, 0, "YXZ");
+      parts.head.rotation.set(
+        -0.69,
+        (cameraYaw - g.rotation.y) * 0.72,
+        0,
+        "YXZ",
+      );
       face.scale.setScalar(p.hat ? 1.53 : 1.78);
     };
     return g;

@@ -13,7 +13,7 @@ export type Player = Look & {
   online: boolean;
   bot?: boolean;
 };
-export type Input = [number, number, number];
+export type Input = [number, number, number, number?];
 export type Phase =
   "LOBBY" | "VOTING" | "LOADING" | "COUNTDOWN" | "PLAYING" | "RESULTS";
 export type Option = {

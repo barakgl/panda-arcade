@@ -296,6 +296,28 @@ svg {
   border-radius: 50%;
   border: 2px solid;
 }
+#vote h2:after {
+  content: "";
+  display: block;
+  clear: both;
+  height: 5px;
+  border-radius: 6px;
+  margin-top: 8px;
+  background: linear-gradient(to right, #fc4670 var(--remaining), #dedce8 0);
+}
+#timer:not(:empty) {
+  display: inline-block;
+  float: right;
+  background: #20204b;
+  border-radius: 16px;
+  padding: 4px 12px;
+  color: #fff;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+#timer.urgent:not(:empty) {
+  background: #cd2047;
+}
 #cards {
   display: grid;
   gap: 12px;
@@ -421,6 +443,79 @@ body.game #stage {
   background: #fa4566;
   color: white;
   font-size: 19px;
+}
+#skill {
+  position: fixed;
+  right: calc(6% + 96px);
+  bottom: max(96px, env(safe-area-inset-bottom));
+  border-radius: 50%;
+  height: 75px;
+  width: 75px;
+  padding: 0;
+  color: white;
+  touch-action: none;
+  font-size: 14px;
+  background: linear-gradient(to top, #138e71 var(--meter, 0%), #5351c9 0);
+}
+#skill.armed {
+  outline: 4px solid #ffe458;
+}
+#tip {
+  position: fixed;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #151844dc;
+  color: white;
+  padding: 6px 13px;
+  border-radius: 22px;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#dash,
+#skill,
+#stick {
+  border: 3px solid #fff;
+  box-shadow:
+    0 4px 0 #19214999,
+    inset 0 -6px 0 #19214936;
+  user-select: none;
+}
+#info {
+  background: #1a204b;
+  border: 2px solid white;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #14154663;
+}
+@media (orientation: landscape) {
+  #tip {
+    top: auto;
+    bottom: 5px;
+    font-size: 11px;
+    padding: 4px 9px;
+  }
+  #info {
+    top: 5px;
+    padding: 5px 13px;
+  }
+  #skill {
+    right: 2%;
+    bottom: 126px;
+    width: 66px;
+    height: 66px;
+    font-size: 12px;
+  }
+  #dash {
+    right: 2%;
+    width: 83px;
+    height: 83px;
+  }
+  #stick {
+    left: 2%;
+    height: 100px;
+    width: 100px;
+  }
 }
 @keyframes pop {
   from {

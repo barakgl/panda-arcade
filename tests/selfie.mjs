@@ -90,7 +90,10 @@ try {
     state: "attached",
     timeout: 45000,
   });
-  await q.waitForTimeout(350);
+  await q.tap("#skill");
+  await q.waitForSelector("#skill.armed", { timeout: 2000 });
+  await shot(q, "guard");
+  await q.waitForTimeout(650);
   await shot(q, "selfieRound");
   await q.keyboard.down("ArrowUp");
   await q.keyboard.press("Space");

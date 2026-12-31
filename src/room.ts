@@ -113,7 +113,7 @@ export class Room {
         this.ties = [];
         this.choice = "";
         this.ready.clear();
-        this.change("VOTING", 8);
+        this.change("VOTING", 20);
       }
     } else if (
       this.phase === "VOTING" &&
@@ -138,7 +138,12 @@ export class Room {
         typeof n === "number" && Number.isFinite(n)
           ? Math.max(-1, Math.min(1, n))
           : 0;
-      const input: Input = [axis(m.v[0]), axis(m.v[1]), Number(m.v[2] === 1)];
+      const input: Input = [
+        axis(m.v[0]),
+        axis(m.v[1]),
+        Number(m.v[2] === 1),
+        Number(m.v[3] === 1),
+      ];
       this.game?.onInput(id, input);
       this.last.set(id, this.elapsed);
     }
@@ -176,7 +181,7 @@ export class Room {
   }
   tick(dt: number) {
     this.elapsed += dt;
-    this.remaining = Math.max(0, this.remaining - dt);
+    this.remaining = this.remaining <= dt + 1e-9 ? 0 : this.remaining - dt;
     for (const [id, t] of this.expires)
       if (t <= this.elapsed) {
         this.people.delete(id);
@@ -198,7 +203,7 @@ export class Room {
           !this.remaining ||
           this.roster.every((p) => p.bot || !p.online || this.ready.has(p.id))
         )
-          this.change("COUNTDOWN", 20);
+          this.change("COUNTDOWN", 3);
         break;
       case "COUNTDOWN":
         if (!this.remaining) this.change("PLAYING");

@@ -33,7 +33,11 @@ test("only the host can start, votes tie, readiness gated by round and phase", (
   assert.equal(r.roundId, 1);
   r.handle("a", packet(r, "vote", { id: "rush" }));
   r.handle("b", packet(r, "vote", { id: "ice" }));
-  advance(r, 11);
+  assert.equal(r.state().seconds, 20);
+  advance(r, 19);
+  assert.equal(r.phase, "VOTING");
+  assert.equal(r.state().seconds, 1);
+  advance(r, 4);
   assert.equal(r.phase, "LOADING");
   assert.equal(r.ties.length, 2);
   r.handle("b", { ...packet(r, "ready"), roundId: 0 });
@@ -43,8 +47,8 @@ test("only the host can start, votes tie, readiness gated by round and phase", (
   r.handle("b", packet(r, "ready"));
   r.tick(STEP);
   assert.equal(r.phase, "COUNTDOWN");
-  assert.equal(r.state().seconds, 20);
-  advance(r, 19);
+  assert.equal(r.state().seconds, 3);
+  advance(r, 2);
   assert.equal(r.state().seconds, 1);
   r.handle("a", packet(r, "i", { v: [1, 0, 1] }));
   assert.equal(r.last.size, 0);
@@ -59,7 +63,7 @@ test("only the host can start, votes tie, readiness gated by round and phase", (
   assert.equal(r.host, "b");
   r.connect("a", true);
   assert.equal(r.people.get("a").name, "a");
-  for (let i = 0; i < 2500 && r.phase === "PLAYING"; i++) r.tick(STEP);
+  for (let i = 0; i < 4000 && r.phase === "PLAYING"; i++) r.tick(STEP);
   assert.equal(r.phase, "RESULTS");
   assert.equal(r.last.size, 0);
   assert.equal(
@@ -72,7 +76,7 @@ test("only the host can start, votes tie, readiness gated by round and phase", (
 test("loading times out and offline slots expire after forty seconds", () => {
   const r = lobby();
   r.handle("a", packet(r, "start"));
-  advance(r, 18);
+  advance(r, 30);
   assert.equal(r.phase, "COUNTDOWN");
   r.connect("b", false);
   advance(r, 39);

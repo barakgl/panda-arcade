@@ -35,6 +35,7 @@ let code = params.get("room")?.toUpperCase() || "",
 let x = 0,
   z = 0,
   dash = 0,
+  skill = 0,
   stick: number | undefined,
   last = "",
   sent = 0;
@@ -506,7 +507,12 @@ function render(s: State) {
           : "Start vote ➜",
     );
   } else if (s.phase === "VOTING") {
-    text("timer", s.choice ? "" : String(s.seconds));
+    el("vote").style.setProperty(
+      "--remaining",
+      (s.choice ? 0 : s.seconds * 5) + "%",
+    );
+    el("timer").classList.toggle("urgent", s.seconds <= 5);
+    text("timer", s.choice ? "" : s.seconds + "s");
     text(
       "voteHint",
       s.choice
@@ -571,7 +577,13 @@ function render(s: State) {
           "–" +
           f.points[1] +
           " Blue · " +
-          (player?.team ? "↓" : "↑")
+          (innerWidth > innerHeight
+            ? player?.team
+              ? "←"
+              : "→"
+            : player?.team
+              ? "↓"
+              : "↑")
         : "You " + f.points[player?.team] + " · Best " + Math.max(...f.points)
       : host.module!.title;
     text("info", label + " · " + (f?.seconds ?? 0) + "s");
@@ -591,6 +603,47 @@ function render(s: State) {
               ? "Out! Spectating"
               : "",
     );
+    const carrying = f?.owner === me;
+    const skillButton = button("skill");
+    text(
+      "skill",
+      f?.points
+        ? carrying
+          ? "SHOOT"
+          : "HOLD"
+        : player?.guardCool > 0
+          ? player.guardCool.toFixed(1)
+          : "GUARD",
+    );
+    skillButton.style.setProperty(
+      "--meter",
+      Math.min(100, (100 * (player?.charge ?? 0)) / 0.95) + "%",
+    );
+    skillButton.classList.toggle("armed", !!carrying || player?.guard > 0);
+    text(
+      "tip",
+      f?.points
+        ? carrying
+          ? f.teams && s.players.length === 4
+            ? "Tap pass · Hold to shoot"
+            : "Aim · Release to shoot"
+          : f.owner
+            ? f.teams &&
+              f.players.find((p: any) => p.id === f.owner)?.team ===
+                player?.team
+              ? "Get open for a pass"
+              : "Dash to steal"
+            : f.teams
+              ? "Hold near ball · Aim & release"
+              : "Either goal · Hold to aim"
+        : player?.power > 0
+          ? "Mango rush · " + Math.ceil(player.power) + "s"
+          : player?.guard > 0
+            ? "Counter ready"
+            : player?.stun > 0
+              ? "Stunned!"
+              : "Guard to counter · Grab mangoes",
+    );
     text("dash", player?.cool > 0 ? player.cool.toFixed(1) : "DASH");
     button("dash").disabled = player?.cool > 0;
   }
@@ -599,7 +652,7 @@ let readyRev = -1;
 function neutral() {
   keys.clear();
   stick = undefined;
-  x = z = dash = 0;
+  x = z = dash = skill = 0;
   last = "";
   el("stick").firstElementChild!.removeAttribute("style");
   send({ t: "i", v: [0, 0, 0] });
@@ -628,6 +681,16 @@ el("stick").onlostpointercapture = (e) => {
     el("stick").firstElementChild!.removeAttribute("style");
   }
 };
+button("skill").onpointerdown = (e) => {
+  if (state?.phase !== "PLAYING") return;
+  button("skill").setPointerCapture(e.pointerId);
+  skill = 1;
+  controls();
+};
+button("skill").onlostpointercapture = () => {
+  skill = 0;
+  controls();
+};
 button("dash").onpointerdown = () => {
   if (state?.phase === "PLAYING") {
     dash = 1;
@@ -637,9 +700,13 @@ button("dash").onpointerdown = () => {
 window.onkeydown = (e) => {
   if (state?.phase !== "PLAYING") return;
   keys.add(e.code);
+  if (e.code === "KeyE" && !e.repeat) controls();
   if (e.code === "Space" && !e.repeat) dash = 1;
 };
-window.onkeyup = (e) => keys.delete(e.code);
+window.onkeyup = (e) => {
+  keys.delete(e.code);
+  if (e.code === "KeyE") controls();
+};
 window.onblur = neutral;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) neutral();
@@ -648,14 +715,17 @@ document.addEventListener("visibilitychange", () => {
 window.onpageshow = () => {
   if (token) sync();
 };
-setInterval(() => {
+function controls() {
   if (state?.phase !== "PLAYING" || lost || document.hidden) return;
   const axis = (a: string, b: string) => +keys.has(a) - +keys.has(b);
   const v: Input = [
     +x.toFixed(2) || axis("ArrowRight", "ArrowLeft"),
     +z.toFixed(2) || axis("ArrowDown", "ArrowUp"),
     dash,
+    Number(!!skill || keys.has("KeyE")),
   ];
+  if (state.choice === "football" && innerWidth > innerHeight)
+    [v[0], v[1]] = [v[1], -v[0]];
   const key = v.join();
   if (last !== key || performance.now() - sent >= 150 || dash) {
     send({ t: "i", v });
@@ -663,5 +733,6 @@ setInterval(() => {
     last = key;
   }
   dash = 0;
-}, 40);
+}
+setInterval(controls, 40);
 if (code) enter(code);

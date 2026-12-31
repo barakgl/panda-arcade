@@ -1,3 +1,4 @@
+import { coast } from "../../coast";
 import * as T from "three";
 import { createGame } from "./rules";
 import type { GameModule, Option, Plugin } from "../../types";
@@ -5,19 +6,19 @@ const options: Option[] = [
   {
     id: "lagoon",
     title: "Palm Lagoon",
-    description: "Bamboo Bump · Classic",
+    description: "Bump · Guard & counter",
     color: "#62e8ae",
   },
   {
     id: "rush",
     title: "Mango Rush",
-    description: "Bamboo Bump · Rapid dash",
+    description: "Bump · Triple bumpers",
     color: "#ffbb49",
   },
   {
     id: "ice",
     title: "Frost Float",
-    description: "Bamboo Bump · Slippery",
+    description: "Bump · Slippery ice",
     color: "#8aceff",
   },
 ];
@@ -52,7 +53,13 @@ function create(): GameModule<Frame> {
       scene.add(raft);
       const material = (color: string) => new T.MeshStandardMaterial({ color });
       const log = new T.CylinderGeometry(1, 1, 1, 10),
-        paint = [material("#f3c276"), material("#ffda8d")];
+        paint = (
+          config.id === "ice"
+            ? ["#70c7ed", "#a1e9ff"]
+            : config.id === "rush"
+              ? ["#df8745", "#ffb64c"]
+              : ["#e8a258", "#ffc779"]
+        ).map(material);
       for (let i = -10; i <= 10; i++) {
         const deck = new T.Mesh(log, paint[Math.abs(i) % 2]);
         deck.rotation.z = Math.PI / 2;
@@ -67,6 +74,23 @@ function create(): GameModule<Frame> {
       );
       rim.rotation.x = Math.PI / 2;
       raft.add(rim);
+      for (let i = 0; i < 24; i++) {
+        const a = (i * Math.PI) / 12;
+        const knot = new T.Mesh(
+          new T.BoxGeometry(0.082, 0.096, 0.066),
+          material(i % 2 ? "#673437" : "#fff4bc"),
+        );
+        knot.position.set(Math.sin(a) * 0.97, 0.03, Math.cos(a) * 0.97);
+        knot.rotation.y = a;
+        raft.add(knot);
+      }
+      const crest = new T.Mesh(
+        new T.RingGeometry(0.23, 0.25, 32),
+        material("#fff8d6"),
+      );
+      crest.rotation.x = -Math.PI / 2;
+      crest.position.y = 0.057;
+      raft.add(crest);
       const water = new T.MeshBasicMaterial({ color: "#71e5e9" });
       const stripe = new T.Mesh(
         new T.RingGeometry(0.86, 0.88, 64),
@@ -75,28 +99,64 @@ function create(): GameModule<Frame> {
       stripe.rotation.x = -Math.PI / 2;
       stripe.position.y = 0.056;
       raft.add(stripe);
-      const leaf = new T.SphereGeometry(1, 9, 6);
-      const green = [material("#30d38f"), material("#ade746")];
-      const rock = material("#407e93");
-      for (let i = 0; i < 10; i++) {
-        const a = (i * Math.PI) / 5 + 0.35;
-        const island = new T.Group();
-        island.position.set(Math.sin(a) * 8.25, -0.67, Math.cos(a) * 8.25);
-        scene.add(island);
-        const stone = new T.Mesh(leaf, rock);
-        stone.scale.set(1.16, 0.77, 1);
-        island.add(stone);
-        for (let j = 0; j < 4; j++) {
-          const frond = new T.Mesh(leaf, green[j % 2]);
-          frond.scale.set(0.28, 0.12, 1.08);
-          frond.rotation.order = "YXZ";
-          frond.rotation.y = j * 1.57 + i;
-          frond.rotation.x = 0.36;
-          frond.position.y = 0.85;
-          frond.translateZ(-0.77);
-          island.add(frond);
-        }
-      }
+      const animateSea = coast(scene, config.id);
+      const bumpers = Array.from(
+        { length: config.id === "rush" ? 3 : 2 },
+        () => {
+          const group = new T.Group();
+          scene.add(group);
+          const drum = new T.Mesh(
+            new T.CylinderGeometry(0.69, 0.72, 0.85, 18),
+            material("#ff3359"),
+          );
+          group.add(drum);
+          for (const y of [-0.32, 0.32]) {
+            const belt = new T.Mesh(
+              new T.TorusGeometry(0.68, 0.09, 6, 20),
+              material("#fff3a1"),
+            );
+            belt.rotation.x = Math.PI / 2;
+            belt.position.y = y;
+            group.add(belt);
+          }
+          const cap = new T.Mesh(
+            new T.CylinderGeometry(0.49, 0.49, 0.12, 16),
+            material("#612759"),
+          );
+          cap.position.y = 0.46;
+          group.add(cap);
+          const star = new T.Mesh(
+            new T.OctahedronGeometry(0.3),
+            material("#fff176"),
+          );
+          star.position.y = 0.63;
+          group.add(star);
+          return group;
+        },
+      );
+      const fruit = [1, 2].map(() => {
+        const m = new T.Mesh(
+          new T.SphereGeometry(0.43, 12, 9),
+          material("#ffa000"),
+        );
+        scene.add(m);
+        m.scale.y = 1.24;
+        const leaf = new T.Mesh(
+          new T.OctahedronGeometry(0.25),
+          material("#37ba34"),
+        );
+        leaf.position.set(0.14, 0.42, 0);
+        leaf.scale.set(1.5, 0.5, 0.8);
+        leaf.rotation.z = 0.4;
+        m.add(leaf);
+        const glow = new T.Mesh(
+          new T.TorusGeometry(0.64, 0.045, 5, 24),
+          new T.MeshBasicMaterial({ color: "#fff558" }),
+        );
+        glow.rotation.x = Math.PI / 2;
+        m.add(glow);
+        return m;
+      });
       const arrow = new T.Mesh(
         new T.ConeGeometry(0.23, 0.39, 4),
         new T.MeshBasicMaterial({ color: "#fff" }),
@@ -108,9 +168,9 @@ function create(): GameModule<Frame> {
         const w = new T.Mesh(wave, water);
         w.rotation.x = Math.PI / 2;
         w.position.set(
-          Math.sin(i * 2.4) * (6 + (i % 4)),
+          Math.sin(i * 2.4) * (9 + (i % 4)),
           -0.6,
-          Math.cos(i * 2.4) * (6 + (i % 5)),
+          Math.cos(i * 2.4) * (9 + (i % 5)),
         );
         scene.add(w);
       }
@@ -137,7 +197,18 @@ function create(): GameModule<Frame> {
         halo.rotation.x = -Math.PI / 2;
         halo.position.y = 0.3;
         scene.add(halo);
-        return { g, dark, halo };
+        const shield = new T.Mesh(
+          new T.IcosahedronGeometry(1.34, 1),
+          new T.MeshPhongMaterial({
+            color: "#83faff",
+            transparent: true,
+            opacity: 0.46,
+            depthWrite: false,
+            flatShading: true,
+          }),
+        );
+        scene.add(shield);
+        return { g, dark, halo, shield };
       });
       const confetti = new T.BoxGeometry(0.12, 0.16, 0.08);
       const bits = Array.from({ length: 24 }, (_, i) => {
@@ -155,17 +226,35 @@ function create(): GameModule<Frame> {
       draw = (dt, f) => {
         clock += dt;
         raft.scale.set(f.radius, 4, f.radius);
-        camera.zoom = 1 + Math.min(0.55, (5 - f.radius) * 0.17);
+        animateSea(dt);
+        bumpers.forEach((m, i) => {
+          const b = f.bumpers[i];
+          m.visible = !!b;
+          if (b) {
+            m.position.set(b.x, 0.71, b.z);
+            m.rotation.y = clock * 3;
+          }
+        });
+        fruit.forEach((m, i) => {
+          const b = f.fruit[i];
+          m.visible = !!b && !b.wait;
+          if (b) {
+            m.position.set(b.x, 1 + 0.13 * Math.sin(clock * 4), b.z);
+            m.rotation.y = clock * 2;
+          }
+        });
+        const size = Math.max(4.45, f.radius + 1);
+        camera.zoom = Math.min(
+          camera.right / size,
+          camera.top / (size * 0.86 + 1.7),
+        );
         camera.updateProjectionMatrix();
         if (hit !== f.hits) {
           hit = f.hits;
           pulse = 0.42;
           assets.impact(3);
-          const closest = f.players
-            .filter((p) => p.alive)
-            .sort((a, b) => Number(b.burst) - Number(a.burst))[0];
-          ox = closest?.x ?? 0;
-          oz = closest?.z ?? 0;
+          ox = f.impactX;
+          oz = f.impactZ;
         }
         pulse = Math.max(0, pulse - dt);
         camera.position.x = pulse * 0.34 * Math.sin(clock * 95);
@@ -181,7 +270,7 @@ function create(): GameModule<Frame> {
           b.rotation.x = clock * 8;
         });
         f.players.forEach((p, i) => {
-          const { g, dark, halo } = rigs[i];
+          const { g, dark, halo, shield } = rigs[i];
           g.visible = dark.visible = halo.visible = p.alive;
           const a = first ? 1 : 1 - Math.exp(-dt * 22);
           const dx = p.x - g.position.x,
@@ -196,6 +285,20 @@ function create(): GameModule<Frame> {
           g.position.z += dz * a;
           g.position.y = 0.24 + Math.abs(Math.sin(clock * 8 + i)) * 0.075;
           g.rotation.x = p.burst ? 0.14 : 0;
+          shield.visible = p.alive && p.guard > 0;
+          shield.position.set(g.position.x, 1.34, g.position.z);
+          halo.material.color.set(
+            p.power
+              ? "#ffcf09"
+              : p.stun
+                ? "#ff3055"
+                : p.id === net.me
+                  ? "#ffffff"
+                  : "#28214e",
+          );
+          halo.scale.setScalar(
+            p.power ? 1.25 + 0.15 * Math.sin(clock * 12) : 1,
+          );
           if (p.id === net.me) {
             arrow.visible = p.alive;
             arrow.position.set(
