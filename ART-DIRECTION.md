@@ -6,9 +6,9 @@ Keep the illustrated friends and optional selfie faces recognizable across games
 
 The forest river plate is an adaptation of the supplied concept. The raft, rope, player rigs, foam, impacts, edge breaks and movement are rendered at runtime. Players start with three lives. A flashing perimeter tells them to move inward before the outer logs split away. Future art work includes stronger wrestling poses and an animated crowd.
 
-## Hatchback Football · proposed separate variant
+## Hatchback Football · playable
 
-Retain on-foot Football. Give the car variant a low chase camera, compact red and blue hatchbacks, a floodlit enclosed stadium and an oversized ball. Prototype tire grip, drift, jump and finite boost refilled at pads. Test driving and ball contact before adding the radar, nameplates and boost display. Check that the camera keeps the ball visible near walls and after a jump.
+The Football card offers on-foot play or a two-minute hatchback match. The chase camera follows red and blue cars with a numbered plate and a driver portrait. Team colors identify the goals and vehicles. The radar and directional cue help drivers find the ball while turning. The arena includes a banked grandstand, floodlights, boost pads and an oversized bouncing ball. Check car handling and camera comfort on real phones before reusing them for Race.
 
 ## Panda Race · planned
 

@@ -628,6 +628,197 @@ body.game #stage {
     height: 96px;
   }
 }
+#driver,
+#drift,
+#radar {
+  display: none;
+}
+.motors :is(#driver, #drift, #radar, #riverRoom) {
+  display: flex;
+  position: fixed;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 1000;
+  z-index: 4;
+}
+.motors #radar {
+  inset: 68px 16px auto auto;
+  width: clamp(94px, 14vw, 156px);
+  height: auto;
+  background: #0c172ca6;
+  border: 2px solid #eef8ff88;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.motors #driver,
+.motors #riverRoom {
+  left: 18px;
+  bottom: 9px;
+  gap: 7px;
+  font-size: 12px;
+  background: #0c162bcc;
+  padding: 4px 12px;
+  border-radius: 12px;
+  border: 1px solid #fff7;
+}
+.motors #driver img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.motors #riverRoom {
+  top: 18px;
+  bottom: auto;
+  left: 76px;
+}
+.motors #info {
+  top: 10px;
+  text-shadow: 0 2px 2px #112;
+  background: linear-gradient(
+    110deg,
+    #c51e32 30%,
+    #192b43 31% 68%,
+    #1467c4 69%
+  );
+  border-radius: 10px;
+  font-size: 19px;
+  padding: 6px 19px;
+  word-spacing: 9px;
+}
+.motors #tip {
+  top: 51px;
+  bottom: auto;
+  border-radius: 5px;
+  font: 900 15px system-ui;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 11px;
+}
+.motors :is(#stick, #skill, #dash, #drift) {
+  background: #13203488;
+  border: 3px solid #fff9;
+  border-radius: 50%;
+  color: white;
+  font-size: 13px;
+  font-weight: 1000;
+  box-shadow:
+    0 2px 5px #0b132d66,
+    inset 0 0 0 4px #fff2;
+  touch-action: none;
+}
+.motors #stick {
+  bottom: 57px;
+}
+.motors #stick i {
+  background: #fffc;
+}
+.motors :is(#skill, #dash, #drift) {
+  padding: 0;
+  width: 68px;
+  height: 68px;
+  right: 3%;
+  bottom: 23px;
+  z-index: 5;
+}
+.motors #skill {
+  bottom: 106px;
+}
+.motors #dash {
+  width: 82px;
+  height: 82px;
+  right: calc(3% + 82px);
+  background: linear-gradient(to top, #df6718ce var(--fuel), #161f3ebb 0);
+  font-size: 17px;
+}
+.motors #dash:after {
+  content: "BOOST";
+  display: block;
+  font-size: 12px;
+}
+.motors #skill:before {
+  display: block;
+  content: "⇈";
+  font-size: 23px;
+}
+.motors #drift {
+  flex-direction: column;
+}
+.motors #drift:before {
+  content: "≋";
+  font-size: 27px;
+  line-height: 1;
+}
+body:has(#vote:not([hidden])) #panel {
+  max-height: 57dvh;
+}
+.footballCard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding: 0 6px 8px;
+  background: #20234c;
+  border-radius: 15px;
+}
+.footballCard:before {
+  content: "FOOTBALL";
+  font-size: 11px;
+  letter-spacing: 2px;
+  grid-column: span 2;
+  color: white;
+  text-align: center;
+  padding-top: 4px;
+  margin-bottom: -4px;
+}
+#vote #cards .footballCard button {
+  border: 0;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+  box-shadow: none;
+  font-size: clamp(12px, 2vw, 15px);
+}
+.footballCard small {
+  font-size: 11px;
+}
+.footballCard b {
+  font-size: 18px;
+}
+.footballCard .picked {
+  outline: 3px solid #ff366d;
+}
+@media (max-width: 365px) {
+  .footballCard small {
+    display: none;
+  }
+}
+@media (orientation: landscape) {
+  body:has(#vote:not([hidden])) #panel {
+    max-height: 94dvh;
+  }
+  #vote #cards {
+    gap: 7px;
+  }
+  #vote #cards .card {
+    padding: 3px 10px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 650px) {
+  .motors #riverRoom {
+    left: 7px;
+    top: 82px;
+    font-size: 10px;
+  }
+  .motors #info {
+    word-spacing: 4px;
+    font-size: 16px;
+  }
+  .motors #stick {
+    left: 3%;
+    width: 98px;
+    height: 98px;
+  }
+}
 @keyframes pop {
   from {
     transform: scale(0.87);

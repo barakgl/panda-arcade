@@ -1,6 +1,24 @@
 # Panda Arcade
 
-A Three.js party game for 1–8 players on one network or an online room. Vote for **Bamboo Bump** or **Panda Football**.
+A Three.js party game for 1–8 players on one network or an online room. Vote for **Bamboo Bump**, **Panda Football** or **Hatchback Football**.
+
+### Hatchback Football
+
+Choose **Football → Hatchbacks** for a two-minute red vs blue match. A bot joins to balance odd numbers, including solo play. Attack the other team's goal. After a goal the ball restarts at a different point on the halfway line. Your portrait shows your team. The radar tracks every car and the ball. Turn toward the ball arrow if you lose sight of it.
+
+| Action | Touch | Keyboard |
+| --- | --- | --- |
+| Accelerate or reverse | Push stick up or down | ↑ or ↓ |
+| Steer | Move stick left or right | ← or → |
+| Boost | Hold Boost | Hold Space |
+| Jump | Tap Jump | E |
+| Drift | Hold Drift while steering | Hold Shift while steering |
+
+Collect yellow pads to restore up to 45 percentage points of boost. Each pad recharges in five seconds. The team with the most goals wins a trophy for each player. A tie gives no trophies.
+
+<img src="docs/hatchbacks.png" width="690" alt="Hatchback Football with scoreboard, radar and driving controls">
+
+### On foot
 
 In **Bamboo Bump**, dash into rivals to knock them off the raft. Tap Guard just before impact to reflect a hit. The shield lasts about half a second and takes 2.6 seconds to recharge.
 
@@ -29,7 +47,7 @@ npm test
 npm start
 ```
 
-Open [localhost:8787](http://localhost:8787). Tap **Choose character** to pick a cardboard player, outfit, hat and scarf. You can use a nickname. Create a room and tap the QR image to enlarge it. Friends can scan it or visit the same host and enter the four letters. The host starts a 20-second vote. Once the game loads, everyone sees the same three-second countdown before play begins. A white marker marks your player. Drag the left stick to move and tap Dash while moving. On desktop, move with the arrow keys, dash with Space and use E for Guard or ball control. In Bamboo Bump, the last player standing wins a trophy. In the single-life modes, closest to the center wins at time.
+Open [localhost:8787](http://localhost:8787). Tap **Choose character** to pick a cardboard player, outfit, hat and scarf. You can use a nickname. Create a room and tap the QR image to enlarge it. Friends can scan it or visit the same host and enter the four letters. The host starts a 20-second vote. Once the game loads, everyone sees the same three-second countdown before play begins. A white marker marks your player. Drag the left stick to move and tap Dash while moving. For on-foot games on desktop, move with the arrow keys, dash with Space and use E for Guard or ball control. In Bamboo Bump, the last player standing wins a trophy. In the single-life modes, closest to the center wins at time.
 
 ### Hotspot and Wi-Fi
 

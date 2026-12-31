@@ -50,6 +50,7 @@ export class GameHost {
   renderer: T.WebGLRenderer;
   scene = new T.Scene();
   camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.1, 150);
+  chase?: T.PerspectiveCamera;
   module?: GameModule;
   paused = false;
   frame = 0;
@@ -103,6 +104,10 @@ export class GameHost {
     const v = this.module
       ? Math.max(7.2, (6.25 * h) / w)
       : Math.max(2.45, (1.85 * h) / w);
+    if (this.chase) {
+      this.chase.aspect = w / h;
+      this.chase.updateProjectionMatrix();
+    }
     this.camera.top = v;
     this.camera.bottom = -v;
     this.camera.right = (v * w) / h;
@@ -146,7 +151,7 @@ export class GameHost {
         hero.position.y = -1.27 + Math.sin(now * 0.003) * 0.06;
       }
     }
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.scene, this.chase ?? this.camera);
     this.frame = requestAnimationFrame(this.loop);
   };
   clear() {
@@ -154,6 +159,7 @@ export class GameHost {
     this.controller = new AbortController();
     this.module?.dispose();
     this.module = undefined;
+    this.chase = undefined;
     disposeGameScene(this.scene, this.assets.shared, this.resources);
     this.renderer.setRenderTarget(null);
     this.renderer.renderLists.dispose();
@@ -184,6 +190,13 @@ export class GameHost {
     const ctx: Context = {
       scene: this.scene,
       camera: this.camera,
+      perspective: (fov) =>
+        (this.chase = new T.PerspectiveCamera(
+          fov,
+          this.camera.right / this.camera.top,
+          0.08,
+          220,
+        )),
       renderer: this.renderer,
       signal,
       own: (value) => {

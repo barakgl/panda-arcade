@@ -102,11 +102,7 @@ export class Room {
           const g = o.plugin.create();
           return count <= g.maxPlayers && count >= g.minPlayers;
         });
-        const offset = eligible.length > 4 ? this.roundId % eligible.length : 0;
-        this.options = [
-          ...eligible.slice(offset),
-          ...eligible.slice(0, offset),
-        ].slice(0, 4);
+        this.options = eligible;
         if (!this.options.length) return;
         this.roundId++;
         this.votes = {};
@@ -143,6 +139,7 @@ export class Room {
         axis(m.v[1]),
         Number(m.v[2] === 1),
         Number(m.v[3] === 1),
+        Number(m.v[4] === 1),
       ];
       this.game?.onInput(id, input);
       this.last.set(id, this.elapsed);
@@ -161,7 +158,10 @@ export class Room {
   load() {
     const o = this.options.find((o) => o.id === this.choice)!;
     this.roster = [...this.people.values()];
-    if (this.roster.length === 1)
+    if (
+      this.roster.length === 1 ||
+      (o.id === "motors" && this.roster.length % 2 === 1)
+    )
       this.roster.push({
         ...clean({ ...opponent(this.roster[0].who), scarf: 4 }),
         id: "bot",

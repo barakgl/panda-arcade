@@ -1,3 +1,4 @@
+import { dashboard, radar } from "./motorHud";
 import qr from "qrcode-generator";
 import { faces, photoEditor, savedFace, sheet, storeFace } from "./selfie";
 import games from "arcade-games";
@@ -36,6 +37,8 @@ let x = 0,
   z = 0,
   dash = 0,
   skill = 0,
+  boost = 0,
+  drift = 0,
   stick: number | undefined,
   last = "",
   sent = 0;
@@ -399,6 +402,10 @@ function panel(view: string) {
   for (const id of ["lobby", "home", "results", "vote", "hud"])
     el(id).hidden = id !== view;
   el("edit").hidden = !["home", "lobby"].includes(view);
+  if (view !== "hud") {
+    radar.remove();
+    el("driver").replaceChildren();
+  }
   document.body.classList.toggle("game", view === "hud");
   host.resize();
 }
@@ -461,6 +468,10 @@ function render(s: State) {
     if (s.phase === "VOTING") {
       panel("vote");
       el("cards").replaceChildren();
+      const footballCard = document.createElement("div");
+      footballCard.className = "footballCard";
+      footballCard.setAttribute("role", "group");
+      footballCard.setAttribute("aria-label", "Football");
       for (const id of s.options) {
         const opt = choices.find((o) => o.id === id)!;
         const b = document.createElement("button");
@@ -475,7 +486,19 @@ function render(s: State) {
           send({ t: "vote", id });
           sound.tone(740, 0.09, "triangle");
         };
-        el("cards").append(b);
+        if (
+          (id === "football" || id === "motors") &&
+          s.options.includes("football") &&
+          s.options.includes("motors")
+        ) {
+          b.firstChild!.textContent =
+            id === "football" ? "On foot" : "Hatchbacks";
+          desc.textContent =
+            id === "football" ? "Dribble & pass" : "Boost & drift";
+          b.setAttribute("aria-label", opt.title);
+          if (!footballCard.isConnected) el("cards").append(footballCard);
+          footballCard.append(b);
+        } else el("cards").append(b);
       }
     }
     if (s.phase === "RESULTS") {
@@ -579,6 +602,37 @@ function render(s: State) {
         "YOU   ·   " + player.lives + (player.lives === 1 ? " LIFE" : " LIVES"),
       );
     }
+    const driving = s.choice === "motors";
+    el("hud").classList.toggle("motors", driving);
+    if (driving) {
+      if (!radar.isConnected) el("hud").append(radar);
+      const d = dashboard(f, me);
+      text("info", "RED   " + f.points[0] + "  –  " + f.points[1] + "   BLUE");
+      text("tip", d.timer + (d.dir ? "   " + d.dir : ""));
+      text(
+        "call",
+        s.phase === "LOADING"
+          ? "Drive into the ball!"
+          : s.phase === "COUNTDOWN"
+            ? String(s.seconds)
+            : f.goal
+              ? "GOAL!"
+              : "",
+      );
+      text("riverRoom", "ROOM · " + code);
+      const driver = el("driver");
+      if (!driver.firstChild || changed)
+        driver.replaceChildren(
+          portrait(s.players.find((p) => p.id === me)!.who, me),
+          document.createTextNode("YOU · " + d.team),
+        );
+      text("skill", "JUMP");
+      button("skill").classList.toggle("armed", player.y > 0);
+      text("dash", d.fuel + "%");
+      button("dash").disabled = false;
+      button("dash").style.setProperty("--fuel", d.fuel + "%");
+      return;
+    }
     const label = f?.points
       ? f.teams
         ? "Red " +
@@ -674,7 +728,7 @@ let readyRev = -1;
 function neutral() {
   keys.clear();
   stick = undefined;
-  x = z = dash = skill = 0;
+  x = z = dash = skill = boost = drift = 0;
   last = "";
   el("stick").firstElementChild!.removeAttribute("style");
   send({ t: "i", v: [0, 0, 0] });
@@ -713,9 +767,27 @@ button("skill").onlostpointercapture = () => {
   skill = 0;
   controls();
 };
-button("dash").onpointerdown = () => {
+button("drift").onpointerdown = (e) => {
+  if (state?.phase !== "PLAYING") return;
+  button("drift").setPointerCapture(e.pointerId);
+  drift = 1;
+  controls();
+};
+button("drift").onlostpointercapture = () => {
+  drift = 0;
+  controls();
+};
+button("dash").onlostpointercapture = () => {
+  boost = 0;
+  controls();
+};
+button("dash").onpointerdown = (e) => {
   if (state?.phase === "PLAYING") {
-    dash = 1;
+    if (state.choice === "motors") {
+      button("dash").setPointerCapture(e.pointerId);
+      boost = 1;
+      controls();
+    } else dash = 1;
     sound.boost();
   }
 };
@@ -743,8 +815,9 @@ function controls() {
   const v: Input = [
     +x.toFixed(2) || axis("ArrowRight", "ArrowLeft"),
     +z.toFixed(2) || axis("ArrowDown", "ArrowUp"),
-    dash,
+    state.choice === "motors" ? Number(boost || keys.has("Space")) : dash,
     Number(!!skill || keys.has("KeyE")),
+    Number(drift || keys.has("ShiftLeft") || keys.has("ShiftRight")),
   ];
   if (state.choice === "football" && innerWidth > innerHeight)
     [v[0], v[1]] = [v[1], -v[0]];

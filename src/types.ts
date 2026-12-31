@@ -13,7 +13,7 @@ export type Player = Look & {
   online: boolean;
   bot?: boolean;
 };
-export type Input = [number, number, number, number?];
+export type Input = [number, number, number, number?, number?];
 export type Phase =
   "LOBBY" | "VOTING" | "LOADING" | "COUNTDOWN" | "PLAYING" | "RESULTS";
 export type Option = {
@@ -25,6 +25,7 @@ export type Option = {
 export interface Context {
   scene: T.Scene;
   camera: T.OrthographicCamera;
+  perspective(fov: number): T.PerspectiveCamera;
   renderer: T.WebGLRenderer;
   signal: AbortSignal;
   own<T extends { dispose(): void }>(value: T): T;

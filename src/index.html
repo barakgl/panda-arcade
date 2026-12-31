@@ -8,6 +8,7 @@
     />
     <meta name="theme-color" content="#48cdf3" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="data:," />
     <title>Panda Arcade</title>
     <link rel="stylesheet" href="/style.css" />
   </head>
@@ -102,6 +103,14 @@
     <div id="hud" hidden>
       <div id="riverRoom"></div>
       <div id="stock"></div>
+      <canvas
+        id="radar"
+        width="204"
+        height="144"
+        aria-label="Pitch radar"
+      ></canvas>
+      <div id="driver"></div>
+      <button id="drift">DRIFT</button>
       <div id="info"></div>
       <div id="call"></div>
       <div id="stick"><i></i></div>
