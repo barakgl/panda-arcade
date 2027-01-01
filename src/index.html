@@ -56,7 +56,11 @@
             maxlength="14"
             placeholder="Your name"
             autocomplete="off"
-          /><button class="primary" id="create">Create room <b>➜</b></button>
+          />
+          <button class="quickBrawl" id="playBrawl">
+            <span>Play Panda Brawl</span><small>Solo · Choose an arena</small>
+          </button>
+          <button class="primary" id="create">Create room <b>➜</b></button>
           <form id="join">
             <input
               id="code"
@@ -80,6 +84,9 @@
             <span id="count"></span>
           </div>
           <div id="list"></div>
+          <button class="quickBrawl" id="againBrawl" hidden>
+            Play Panda Brawl
+          </button>
           <button class="primary" id="start">Vote for a game ➜</button>
           <div class="row">
             <button id="suggest">＋ Suggest an idea</button
@@ -130,6 +137,15 @@
       <button id="skill">GUARD</button>
       <button id="dash">DASH</button>
     </div>
+    <dialog id="brawlMaps" aria-labelledby="brawlTitle">
+      <div class="row">
+        <h2 id="brawlTitle">Panda Brawl</h2>
+        <button id="closeBrawl" aria-label="Close arenas">×</button>
+      </div>
+      <p>Choose an arena to play against a bot.</p>
+      <div id="brawlChoices"></div>
+      <p>Playing with friends? Create a room and vote for Brawl.</p>
+    </dialog>
     <dialog id="wardrobe">
       <div class="row" id="photoTools">
         <button id="selfie">＋ Selfie</button>

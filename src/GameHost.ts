@@ -151,7 +151,10 @@ export class GameHost {
         hero.position.y = -1.27 + Math.sin(now * 0.003) * 0.06;
       }
     }
-    this.renderer.render(this.scene, this.chase ?? this.camera);
+    this.renderer.render(
+      this.module?.renderScene?.() ?? this.scene,
+      this.chase ?? this.camera,
+    );
     this.frame = requestAnimationFrame(this.loop);
   };
   clear() {

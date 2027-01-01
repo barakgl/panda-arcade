@@ -1400,3 +1400,193 @@ body:has(#wardrobe[open]) #edit {
 #lobby #suggest {
   width: auto;
 }
+
+.brawlCard:before {
+  content: "PANDA BRAWL";
+  color: #9de9ff;
+}
+#vote #cards .brawlCard button {
+  color: #131e44;
+}
+body:has(#brawl) #stage {
+  overflow: hidden;
+}
+@media (orientation: portrait) {
+  body:has(#vote:not([hidden])) #panel {
+    max-height: 68dvh;
+  }
+  #vote #cards {
+    gap: 7px;
+  }
+  #vote #cards .card {
+    padding: 4px 9px;
+    min-height: 39px;
+  }
+  #vote #cards .footballCard button {
+    min-height: 38px;
+    padding: 3px 6px;
+  }
+  #vote #voteHint {
+    margin-top: 9px;
+  }
+}
+@media (orientation: landscape) and (max-height: 575px) {
+  body:has(#vote:not([hidden])) #display {
+    width: 26vw;
+  }
+  body:has(#vote:not([hidden])) #panel {
+    width: min(65vw, 620px);
+    max-height: 96dvh;
+    padding: 12px 16px;
+  }
+  body:has(#vote:not([hidden])) main {
+    gap: 2vw;
+    padding: 10px;
+  }
+  #vote #cards {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  #vote #cards .brawlCard,
+  #vote #cards .footballCard:not(.bumpCard) {
+    grid-column: 1/-1;
+  }
+  #vote #cards .bumpCard {
+    grid-column: 1/-1;
+  }
+  #vote #cards .card {
+    font-size: 13px;
+    line-height: 1.05;
+    touch-action: pan-y;
+  }
+  #vote #cards .card small {
+    font-size: 10px;
+  }
+  #vote #cards #vote-lagoon {
+    grid-column: 1;
+  }
+  #vote #cards :is(#vote-race, #vote-tour) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #vote h2 {
+    font-size: 18px;
+    margin: 0 22px 8px 0;
+  }
+  #vote:before {
+    margin-bottom: 6px;
+  }
+  #vote #voteHint {
+    margin-top: 6px;
+    font-size: 11px;
+  }
+}
+
+.quickBrawl,
+#brawlChoices button {
+  color: white;
+  text-align: left;
+  line-height: 1.15;
+  text-shadow: 0 2px 3px #071330;
+  background:
+    linear-gradient(90deg, #0c1747e8, #162b5b75 62%, transparent),
+    url(/brawl-aurora.png) center 22% / cover;
+}
+.quickBrawl {
+  position: relative;
+  width: 100%;
+  margin: 0 0 16px;
+  font-size: 19px;
+  min-height: 64px;
+}
+.quickBrawl:after {
+  content: "➜";
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  color: #ffe34e;
+  font-size: 24px;
+}
+.quickBrawl small,
+#brawlChoices small {
+  display: block;
+  color: #baf7ff;
+  font-size: 12px;
+  margin-top: 4px;
+}
+#againBrawl {
+  min-height: 40px;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+#brawlMaps {
+  width: min(92vw, 580px);
+  padding: 18px;
+  max-height: 93dvh;
+}
+#brawlMaps h2 {
+  margin: 0;
+  font-size: 26px;
+}
+#closeBrawl {
+  padding: 0;
+  width: 42px;
+  min-height: 38px;
+  font-size: 21px;
+}
+#brawlMaps p:last-child {
+  margin-bottom: 0;
+  font-size: 12px;
+}
+#brawlChoices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+#brawlChoices button {
+  background:
+    linear-gradient(0deg, #091638f5, transparent 93%),
+    var(--art) center/cover;
+  min-height: clamp(78px, 23dvh, 140px);
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  padding: 10px;
+  font-size: clamp(13px, 3vw, 19px);
+}
+#play-brawl-aurora {
+  --art: url(/brawl-aurora.png);
+}
+#play-brawl-ridge {
+  --art: url(/brawl-alps.png);
+}
+#play-brawl-lantern {
+  --art: url(/brawl-lantern.png);
+}
+#play-brawl-caldera {
+  --art: url(/brawl-caldera.png);
+}
+@media (max-height: 440px) {
+  .quickBrawl {
+    min-height: 46px;
+    font-size: 16px;
+    margin-bottom: 10px;
+  }
+  #brawlMaps {
+    padding: 9px 14px;
+  }
+  #brawlMaps p {
+    margin: 5px 0;
+  }
+  #brawlChoices {
+    margin: 8px 0 12px;
+  }
+  #brawlMaps h2 {
+    font-size: 21px;
+  }
+  #home #join {
+    margin-top: 12px;
+  }
+}

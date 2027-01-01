@@ -13,7 +13,7 @@ export type Player = Look & {
   online: boolean;
   bot?: boolean;
 };
-export type Input = [number, number, number, number?, number?];
+export type Input = [number, number, number, number?, number?, number?];
 export type Phase =
   "LOBBY" | "VOTING" | "LOADING" | "COUNTDOWN" | "PLAYING" | "RESULTS";
 export type Option = {
@@ -41,6 +41,7 @@ export type NetRoom = {
   authority: boolean;
   me: string;
   send: (input: Input) => void;
+  action?: (value: unknown) => void;
 };
 export interface GameModule<S = unknown> {
   id: string;
@@ -54,6 +55,9 @@ export interface GameModule<S = unknown> {
     players: Player[],
     config: Option,
   ): void;
+  onAction?(id: string, value: unknown): void;
+  renderScene?(): T.Scene | undefined;
+  hud?(phase: Phase, seconds: number): void;
   onInput(id: string, input: Input): void;
   update(dt: number): void;
   outcome?(): {

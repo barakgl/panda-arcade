@@ -10,7 +10,42 @@ console.log(
     : "Using the original Panda Race cast",
 );
 import { mkdir, copyFile, readdir, writeFile } from "node:fs/promises";
-await mkdir("dist", { recursive: true });
+import { resolve } from "node:path";
+const route = process.env.PANDA_ROUTE;
+const output = route ? "dist/tour" : "dist";
+const original = resolve("../panda-race/source/web/src");
+if (
+  route &&
+  ![
+    "tignes",
+    "mayrhofen",
+    "livigno",
+    "chamonix",
+    "valthorens",
+    "huez",
+  ].includes(route)
+)
+  throw Error("Unknown resort");
+const tourBuild = route
+  ? {
+      alias: {
+        original,
+        "three/addons": resolve("node_modules/three/examples/jsm"),
+        three: resolve("node_modules/three"),
+      },
+      loader: { ".webp": "dataurl" },
+    }
+  : {};
+await mkdir(output, { recursive: true });
+if (route)
+  await build({
+    ...tourBuild,
+    entryPoints: ["src/tour/tour.js"],
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    outfile: output + "/tour.js",
+  });
 const folders = (await readdir("src/games", { withFileTypes: true }))
   .filter((f) => f.isDirectory())
   .map((f) => f.name)
@@ -20,6 +55,24 @@ if (folders.some((f) => !/^[a-z0-9-]+$/.test(f)))
 const registry = {
   name: "games",
   setup(b) {
+    // The server runs the same rules without the DOM, WebGL or audio modules.
+    if (b.initialOptions.platform === "node")
+      b.onLoad({ filter: /[\\/]brawl[\\/]screen\.mjs$/ }, () => ({
+        contents: "export class BrawlScreen {}",
+      }));
+    if (route && b.initialOptions.platform === "node") {
+      b.onLoad({ filter: /tour[\\/]view\.js$/ }, () => ({
+        contents: "export class TourView {}",
+      }));
+    }
+    if (route && b.initialOptions.platform === "browser") {
+      b.onResolve({ filter: /audio\.js$/ }, () => ({
+        path: resolve("src/audio.js"),
+      }));
+      b.onLoad({ filter: /tour[\\/]tour\.js$/ }, () => ({
+        contents: "export class Tour {}",
+      }));
+    }
     if (privateRoster)
       b.onLoad({ filter: /[\\/]crew[\\/]friends\.js$/ }, async () => ({
         contents: await (
@@ -36,7 +89,11 @@ const registry = {
         folders
           .map(
             (f, i) =>
-              "import g" + i + " from './src/games/" + f + "/index.ts';",
+              "import g" +
+              i +
+              " from './src/" +
+              (route && f === "race" ? "tour" : "games/" + f) +
+              "/index.ts';",
           )
           .join("\n") +
         "export default [" +
@@ -75,23 +132,36 @@ for (const [name, platform] of [
   ["room", "node"],
 ]) {
   await build({
+    ...tourBuild,
     entryPoints: ["src/" + name + ".ts"],
     platform,
     format: "esm",
     bundle: true,
-    define: { PRIVATE_CAST: JSON.stringify(privateRoster) },
+    define: {
+      TOUR_ROUTE: JSON.stringify(route || ""),
+      PRIVATE_CAST: JSON.stringify(privateRoster),
+    },
     plugins: [registry],
     packages: platform === "node" ? "external" : undefined,
     minify: platform === "browser",
     target: "es2022",
-    outfile: "dist/" + name + ".js",
+    outfile: output + "/" + name + ".js",
     legalComments: "eof",
   });
 }
+for (const name of ["alps", "aurora", "lantern", "caldera"])
+  await copyFile(
+    "src/games/brawl/" + name + ".png",
+    output + "/brawl-" + name + ".png",
+  );
 for (const f of ["index.html", "style.css", "river.png"])
-  await copyFile("src/" + f, "dist/" + f);
+  await copyFile("src/" + f, output + "/" + f);
+if (route) {
+  const { appendFile, readFile } = await import("node:fs/promises");
+  await appendFile(output + "/style.css", await readFile("src/tour/style.css"));
+}
 await writeFile(
-  "dist/THREE-LICENSE.txt",
+  output + "/THREE-LICENSE.txt",
   await (
     await import("node:fs/promises")
   ).readFile("node_modules/three/LICENSE"),

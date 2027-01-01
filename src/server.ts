@@ -56,6 +56,10 @@ const files = new Map(
     "client.js",
     "style.css",
     "river.png",
+    "brawl-alps.png",
+    "brawl-aurora.png",
+    "brawl-lantern.png",
+    "brawl-caldera.png",
     "THREE-LICENSE.txt",
   ].map((f) => ["/" + f, readFileSync(new URL(f, import.meta.url))]),
 );

@@ -109,7 +109,14 @@ export class Room {
         this.ties = [];
         this.choice = "";
         this.ready.clear();
-        this.change("VOTING", 20);
+        // Only a lone host may go directly to a Brawl arena.
+        if (
+          this.people.size === 1 &&
+          eligible.some((o) => o.id === m.arena && o.id.startsWith("brawl-"))
+        ) {
+          this.choice = m.arena;
+          this.load();
+        } else this.change("VOTING", 20);
       }
     } else if (
       this.phase === "VOTING" &&
@@ -124,6 +131,12 @@ export class Room {
       this.roster.some((q) => q.id === id)
     )
       this.ready.add(id);
+    else if (
+      this.phase === "PLAYING" &&
+      m.t === "action" &&
+      this.roster.some((q) => q.id === id)
+    )
+      this.game?.onAction?.(id, m.value);
     else if (
       this.phase === "PLAYING" &&
       m.t === "i" &&
@@ -141,6 +154,12 @@ export class Room {
         Number(m.v[3] === 1),
         Number(m.v[4] === 1),
       ];
+      // Brawl sends held directions and simultaneous button presses as a bit mask.
+      if (this.game?.id === "brawl")
+        input[5] =
+          Number.isInteger(m.v[5]) && m.v[5] >= 0 && m.v[5] <= 2047
+            ? m.v[5]
+            : 0;
       this.game?.onInput(id, input);
       this.last.set(id, this.elapsed);
     }

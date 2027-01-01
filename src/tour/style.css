@@ -1,0 +1,200 @@
+.tour #throttle {
+  position: fixed;
+  top: 55px;
+  right: var(--right);
+  z-index: 4;
+  background: #111f34c9;
+  border: 2px solid #fff9;
+  box-shadow: none;
+  color: white;
+  font-size: 12px;
+  padding: 6px 10px;
+  min-height: 36px;
+}
+.tour #throttle[aria-pressed="true"] {
+  background: #11704e;
+}
+.tour:not([data-leg="road"]) #throttle {
+  display: none;
+}
+.tourName,
+#tourNotice {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  font: 900 12px system-ui;
+  pointer-events: none;
+  white-space: nowrap;
+  color: white;
+  background: #10213cce;
+  border-radius: 6px;
+  padding: 3px 9px;
+}
+.tourName:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-bottom: none;
+  border-top-color: white;
+}
+#tourNotice {
+  top: 30%;
+  left: 50%;
+  background: #ffcd4e;
+  color: #242032;
+  box-shadow: 0 3px #2c1e2c;
+  font-size: 14px;
+  z-index: 6;
+  max-width: 84vw;
+  white-space: normal;
+}
+#tourNotice:empty {
+  display: none;
+}
+@media (max-width: 650px) {
+  .tour #throttle {
+    top: 113px;
+  }
+  #tourNotice {
+    top: 24%;
+  }
+}
+.tour[data-leg="road"] #dash {
+  font-size: 11px;
+}
+.tour[data-leg="pack"] #skill {
+  left: auto;
+  right: var(--right);
+  bottom: calc(var(--bottom) + var(--key) + 14px);
+}
+/* Keep both thumbs clear of the boot during packing. */
+.tour #trunk {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  pointer-events: auto;
+  z-index: 1;
+}
+.tour #info {
+  font: 1000 clamp(16px, 3.7vh, 22px) system-ui;
+  letter-spacing: -0.4px;
+  word-spacing: 0;
+  line-height: 1.15;
+  background: linear-gradient(#203e54, #112232);
+  box-shadow: 0 3px #122136b3;
+  border: 2px solid #fff9;
+  border-radius: 12px;
+  padding: 5px 15px;
+  white-space: nowrap;
+}
+.tour #tip {
+  top: 52px;
+  white-space: nowrap;
+  background: #101f32e0;
+  border-radius: 10px;
+  font-size: clamp(11px, 3vw, 14px);
+  max-width: 90vw;
+}
+.tour #driver {
+  top: auto;
+  bottom: calc(var(--bottom) + 2 * var(--key) + 22px);
+  left: var(--left);
+  height: 32px;
+}
+.tour #riverRoom {
+  display: flex;
+  left: 67px;
+  top: 17px;
+  border-radius: 12px;
+}
+.tour #radar,
+.tour :is(#drift, #skill, #dash):empty,
+.tour:not([data-leg="road"]) :is(#view, #pedals),
+.tour:is([data-leg="gear"], [data-leg="pack"]) #steering,
+.tour:not([data-leg="foot"]) #turboCount {
+  display: none;
+}
+.tour #dash:after,
+.tour #skill:before,
+.tour:not([data-leg="road"]) #drift:before {
+  content: none;
+}
+.tour #dash {
+  background: linear-gradient(#ffcb46, #f37523);
+  text-shadow: 0 2px #9a491e;
+  font-size: 13px;
+}
+.tour #skill {
+  background: linear-gradient(#4fdbfc, #1970c7);
+  text-shadow: 0 2px #1a5d91;
+  font-size: 12px;
+}
+.tour #drift {
+  font-size: 11px;
+}
+.tour:not([data-leg="road"]) #dash,
+.tour[data-leg="foot"] #skill,
+.tour[data-leg="gear"] #skill {
+  bottom: var(--bottom);
+}
+.tour[data-leg="gear"] :is(#dash, #skill) {
+  width: clamp(105px, 26vw, 145px);
+  height: 55px;
+  border-radius: 19px;
+  font-size: 17px;
+}
+.tour[data-leg="gear"] #dash {
+  right: calc(50% + 6px);
+}
+.tour[data-leg="gear"] #skill {
+  right: auto;
+  left: calc(50% + 6px);
+}
+.tour[data-leg="gear"] #driver,
+.tour[data-leg="pack"] #driver {
+  display: none;
+}
+@media (orientation: portrait) {
+  .tour[data-leg="pack"] #skill {
+    left: var(--left);
+    right: auto;
+    bottom: var(--bottom);
+  }
+}
+.tour #turboCount {
+  position: fixed;
+  bottom: calc(var(--bottom) + var(--key) + 16px);
+  right: var(--right);
+  height: 47px;
+  font-size: 12px;
+  background: #482924dc;
+  color: #fff8ca;
+  border: 2px solid #ffe288;
+  z-index: 5;
+}
+.tour :is(#dash, #turboCount):disabled {
+  opacity: 0.56;
+  filter: grayscale(0.6);
+}
+.tour :is(#skill, #dash, #turboCount):active {
+  transform: scale(0.91);
+}
+@media (max-width: 650px) {
+  .tour #riverRoom {
+    top: 83px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+  }
+  .tour #driver {
+    bottom: calc(var(--bottom) + 2 * var(--key) + 28px);
+  }
+  .tour[data-leg="foot"] #driver {
+    display: none;
+  }
+  .tour #view {
+    top: 113px;
+  }
+}

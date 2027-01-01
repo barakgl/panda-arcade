@@ -1,6 +1,25 @@
 # Panda Arcade
 
-A Three.js party game for 1–8 players on one network or an online room. Vote for **Panda Race**, **Bamboo Bump** or either version of **Football**.
+A Three.js party game for 1–8 players on one network or an online room. Vote for **Panda Race**, **Panda Brawl**, **Bamboo Bump** or either version of **Football**.
+
+### Panda Brawl
+
+For a solo game, choose **Play Panda Brawl** on the home screen and tap an arena. For multiplayer, pick a character in the lobby, then vote for one of four arenas in the Panda Brawl group. Summit Ridge has a moving ski lift, Aurora Pass has three ice lifts, Lantern Valley has launch pads and Ember Crater has timed fire vents. A solo player faces one bot. For two to eight players, everyone fights in the same arena.
+
+Each rider starts with three lives. Damage increases knockback. The last rider standing wins a trophy. At three minutes, remaining lives, lower damage and knockouts decide the ranking. Eliminated riders spectate until results. Room reconnects work during the match.
+
+Your cardboard character determines your gear and moves, even with a custom nickname or a room selfie. Ori, Daniel and Aran ski. The other six snowboard. Open **?** for the current rider's move descriptions or to change the side, size and stick settings. The match continues while the guide is open.
+
+| Phone | Keyboard |
+| --- | --- |
+| Drag to move | A/D or left/right |
+| Jump twice, then tap again to recover | W or up, G to recover |
+| Tap Hit or hold to charge | F or Space |
+| Orange and purple specials | R and E |
+| Hold Guard, or move and tap to dodge | H |
+| Down + Hit for snow, Down + Jump to drop | S + F, S + W |
+
+For local verification, build first and run `npm test`. Set `CHROME` to your Chromium executable and run `node tests/brawl-live.mjs` for two browser clients or `node tests/brawl-full.mjs` for an eight-seat room and reconnect. Both start temporary loopback servers.
 
 ### Driving controls
 

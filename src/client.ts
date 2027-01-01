@@ -46,7 +46,10 @@ let x = 0,
   sent = 0;
 const keys = new Set<string>();
 const drivingPads = bindDriving(controls);
-const isDriving = () => state?.choice === "motors" || state?.choice === "race";
+const isDriving = () =>
+  state?.choice === "tour" ||
+  state?.choice === "motors" ||
+  state?.choice === "race";
 function notify(message: string) {
   clearTimeout(toast);
   elNotice().hidden = false;
@@ -205,7 +208,9 @@ function sync() {
   if (ws?.readyState === 1 && me) send({ t: "sync" });
   else if (token) connect();
 }
+let quickArena = "";
 function home() {
+  quickArena = "";
   state = undefined;
   el("list").replaceChildren();
   el("places").replaceChildren();
@@ -218,8 +223,9 @@ function home() {
   panel("home");
   preview();
 }
-function enter(key: string) {
+function enter(key: string, arena = "") {
   if (ws && ws.readyState < 2) return;
+  quickArena = arena;
   look = clean({ ...look, name: field("name").value });
   localStorage.setItem("arcade-player", JSON.stringify(look));
   code = key;
@@ -233,6 +239,23 @@ function enter(key: string) {
   else connect();
 }
 button("create").onclick = () => enter("");
+const openBrawl = () => dialog("brawlMaps").showModal();
+button("playBrawl").onclick = button("againBrawl").onclick = openBrawl;
+button("closeBrawl").onclick = () => dialog("brawlMaps").close();
+for (const option of choices.filter((o) => o.id.startsWith("brawl-"))) {
+  const tile = document.createElement("button"),
+    subtitle = document.createElement("small");
+  tile.id = "play-" + option.id;
+  tile.textContent = option.title;
+  subtitle.textContent = option.description;
+  tile.append(subtitle);
+  tile.onclick = () => {
+    dialog("brawlMaps").close();
+    if (state?.phase === "LOBBY") send({ t: "start", arena: option.id });
+    else enter("", option.id);
+  };
+  el("brawlChoices").append(tile);
+}
 el("join").onsubmit = (e) => {
   e.preventDefault();
   const key = field("code").value.trim().toUpperCase();
@@ -480,6 +503,10 @@ function render(s: State) {
       bumpCard.className = "footballCard bumpCard";
       bumpCard.setAttribute("role", "group");
       bumpCard.setAttribute("aria-label", "Bamboo Bump");
+      const brawlCard = document.createElement("div");
+      brawlCard.className = "footballCard brawlCard";
+      brawlCard.setAttribute("role", "group");
+      brawlCard.setAttribute("aria-label", "Panda Brawl");
       for (const id of s.options) {
         const opt = choices.find((o) => o.id === id)!;
         const b = document.createElement("button");
@@ -506,6 +533,9 @@ function render(s: State) {
           b.setAttribute("aria-label", opt.title);
           if (!footballCard.isConnected) el("cards").append(footballCard);
           footballCard.append(b);
+        } else if (id.startsWith("brawl-")) {
+          if (!brawlCard.isConnected) el("cards").append(brawlCard);
+          brawlCard.append(b);
         } else if (id === "ice" || id === "rush") {
           desc.textContent = id === "ice" ? "Slippery" : "Bumpers";
           if (!bumpCard.isConnected) el("cards").append(bumpCard);
@@ -532,6 +562,12 @@ function render(s: State) {
       "list",
       [...s.players].sort((a, b) => b.score - a.score),
     );
+    button("againBrawl").hidden = s.players.length !== 1 || s.host !== me;
+    if (quickArena) {
+      const arena = quickArena;
+      quickArena = "";
+      if (s.players.length === 1 && s.host === me) send({ t: "start", arena });
+    }
     button("start").disabled = s.host !== me;
     text(
       "start",
@@ -580,12 +616,18 @@ function render(s: State) {
       panel("hud");
       host.start(
         opt.plugin.create(),
-        { authority: false, me, send: (v) => send({ t: "i", v }) },
+        {
+          authority: false,
+          me,
+          send: (v) => send({ t: "i", v }),
+          action: (value) => send({ t: "action", value }),
+        },
         s.players,
         opt,
       );
       active = String(s.roundId);
     }
+    el("hud").hidden = host.module?.id === "brawl";
     if (s.frame) host.module?.receive(s.frame);
     if (
       s.phase === "LOADING" &&
@@ -618,6 +660,10 @@ function render(s: State) {
     const driving = isDriving();
     el("hud").classList.toggle("racing", s.choice === "race");
     el("hud").classList.toggle("motors", driving);
+    if (host.module?.hud) {
+      host.module.hud(s.phase, s.seconds);
+      return;
+    }
     if (driving) {
       if (!radar.isConnected) el("hud").append(radar);
       if (s.choice === "race") {
@@ -837,7 +883,7 @@ button("dash").onpointerdown = (e) => {
   }
 };
 window.onkeydown = (e) => {
-  if (state?.phase !== "PLAYING") return;
+  if (state?.phase !== "PLAYING" || host.module?.id === "brawl") return;
   keys.add(e.code);
   if (e.code === "KeyE" && !e.repeat) controls();
   if (e.code === "Space" && !e.repeat) {
@@ -858,7 +904,13 @@ window.onpageshow = () => {
   if (token) sync();
 };
 function controls() {
-  if (state?.phase !== "PLAYING" || lost || document.hidden) return;
+  if (
+    state?.phase !== "PLAYING" ||
+    lost ||
+    document.hidden ||
+    host.module?.id === "brawl"
+  )
+    return;
   const axis = (a: string, b: string) => +keys.has(a) - +keys.has(b);
   const v: Input = [
     (isDriving() ? drivingPads.steer.read() : +x.toFixed(2)) ||
@@ -890,3 +942,4 @@ function controls() {
 }
 setInterval(controls, 40);
 if (code) enter(code);
+else if (params.get("game") === "brawl") openBrawl();
