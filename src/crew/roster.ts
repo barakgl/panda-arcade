@@ -7,7 +7,14 @@ export const suits = [
   "Race bib",
   "Tuxedo",
 ];
-export const hats = ["No hat", "Bobble", "Beret", "Chef", "Cowboy"];
+export const hats = [
+  "No hat",
+  "Bobble",
+  "Beret",
+  "Chef",
+  "Cowboy",
+  "Helmet & goggles",
+];
 export function opponent(who: number) {
   const next = (who % names.length) + 1;
   return { who: next, name: names[next - 1] };

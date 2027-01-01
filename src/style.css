@@ -1464,6 +1464,7 @@ body:has(#brawl) #stage {
   }
   #vote #cards #vote-lagoon {
     grid-column: 1;
+    grid-row: 1;
   }
   #vote #cards :is(#vote-race, #vote-tour) {
     grid-column: 2;
@@ -1515,10 +1516,71 @@ body:has(#brawl) #stage {
   font-size: 12px;
   margin-top: 4px;
 }
+#againPeak,
 #againBrawl {
   min-height: 40px;
   font-size: 16px;
   margin-bottom: 12px;
+}
+#peakMaps {
+  width: min(92vw, 520px);
+  max-height: 93dvh;
+  padding: 18px;
+}
+#peakMaps h2 {
+  margin: 0;
+}
+#peakMaps p {
+  font-size: 14px;
+  margin: 10px 0;
+}
+#closePeak {
+  min-height: 34px;
+  padding: 4px 12px;
+}
+#peakChoices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#peakChoices button,
+.quickBrawl.peakPlay {
+  background:
+    linear-gradient(90deg, #10123aee, #18295b66 70%, transparent),
+    var(--peakArt, url(/brawl-alps.png)) center/cover;
+  color: white;
+  text-align: left;
+  text-shadow: 0 2px 2px #10123a;
+}
+#peakChoices button {
+  padding: 12px;
+  font-size: clamp(14px, 3vw, 18px);
+  min-height: clamp(48px, 10dvh, 96px);
+}
+#peakChoices small {
+  display: block;
+  font-size: 12px;
+  color: #ffe493;
+}
+#play-peak-story,
+#vote-peak-story {
+  grid-column: 1/-1;
+}
+#play-peak-story,
+#play-peak-chalet {
+  --peakArt: url(/brawl-caldera.png);
+}
+#play-peak-ridge {
+  --peakArt: url(/brawl-aurora.png);
+}
+#play-peak-highway {
+  --peakArt: url(/brawl-lantern.png);
+}
+#vote #cards .peakCard {
+  grid-column: 1/-1;
+}
+.peakCard:before {
+  content: "PANDA PEAK";
 }
 #brawlMaps {
   width: min(92vw, 580px);
@@ -1573,6 +1635,13 @@ body:has(#brawl) #stage {
     min-height: 46px;
     font-size: 16px;
     margin-bottom: 10px;
+  }
+  #peakMaps p {
+    font-size: 12px;
+    margin: 6px 0;
+  }
+  #peakMaps {
+    padding: 10px 14px;
   }
   #brawlMaps {
     padding: 9px 14px;

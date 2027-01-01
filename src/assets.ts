@@ -17,7 +17,7 @@ export function createAssets() {
     } = rig({
       who: p.who,
       suit: [8, 0, 3, 2, 7][p.suit],
-      hat: [10, 1, 2, 6, 9][p.hat],
+      hat: [10, 1, 2, 6, 9, 0][p.hat],
       col: p.scarf,
     });
     const parts = joints as Record<string, T.Bone>;
@@ -25,6 +25,21 @@ export function createAssets() {
       T.BufferGeometry,
       T.MeshStandardMaterial | T.MeshBasicMaterial
     >;
+    g.userData.joints = parts;
+    if (p.hat === 5) {
+      const goggles = new T.Mesh(
+        new T.BoxGeometry(0.385, 0.105, 0.032),
+        new T.MeshStandardMaterial({ color: "#153050" }),
+      );
+      goggles.position.set(0, 0.016, 0.028);
+      const lens = new T.Mesh(
+        new T.BoxGeometry(0.33, 0.074, 0.014),
+        new T.MeshStandardMaterial({ color: "#4ce4ff", metalness: 0.35 }),
+      );
+      lens.position.z = 0.022;
+      goggles.add(lens);
+      face.add(goggles);
+    }
     shared.add(face.geometry);
     shared.add(face.material);
     shared.add(face.material.map!);

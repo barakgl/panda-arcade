@@ -60,6 +60,10 @@ const registry = {
       b.onLoad({ filter: /[\\/]brawl[\\/]screen\.mjs$/ }, () => ({
         contents: "export class BrawlScreen {}",
       }));
+    if (b.initialOptions.platform === "node")
+      b.onLoad({ filter: /[\\/]peak[\\/]screen\.mjs$/ }, () => ({
+        contents: "export class PeakScreen {}",
+      }));
     if (route && b.initialOptions.platform === "node") {
       b.onLoad({ filter: /tour[\\/]view\.js$/ }, () => ({
         contents: "export class TourView {}",

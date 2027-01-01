@@ -239,6 +239,23 @@ function enter(key: string, arena = "") {
   else connect();
 }
 button("create").onclick = () => enter("");
+const openPeak = () => dialog("peakMaps").showModal();
+button("playPeak").onclick = button("againPeak").onclick = openPeak;
+button("closePeak").onclick = () => dialog("peakMaps").close();
+for (const o of choices.filter((o) => o.id.startsWith("peak-"))) {
+  const b = document.createElement("button"),
+    sub = document.createElement("small");
+  b.id = "play-" + o.id;
+  b.textContent = o.title;
+  sub.textContent = o.description;
+  b.append(sub);
+  b.onclick = () => {
+    dialog("peakMaps").close();
+    if (state?.phase === "LOBBY") send({ t: "start", arena: o.id });
+    else enter("", o.id);
+  };
+  el("peakChoices").append(b);
+}
 const openBrawl = () => dialog("brawlMaps").showModal();
 button("playBrawl").onclick = button("againBrawl").onclick = openBrawl;
 button("closeBrawl").onclick = () => dialog("brawlMaps").close();
@@ -452,7 +469,7 @@ function list(id: string, players: Player[], rank = false) {
         ? state?.outcome
           ? (state.outcome.winners.includes(p.id) ? "★ " : "") +
             state.outcome.goals[p.id] +
-            " ⚽ "
+            (state.choice.startsWith("peak-") ? " pts · " : " ⚽ ")
           : i + 1 + ". "
         : "") +
         p.name +
@@ -503,6 +520,10 @@ function render(s: State) {
       bumpCard.className = "footballCard bumpCard";
       bumpCard.setAttribute("role", "group");
       bumpCard.setAttribute("aria-label", "Bamboo Bump");
+      const peakCard = document.createElement("div");
+      peakCard.className = "footballCard peakCard";
+      peakCard.setAttribute("role", "group");
+      peakCard.setAttribute("aria-label", "Panda Peak");
       const brawlCard = document.createElement("div");
       brawlCard.className = "footballCard brawlCard";
       brawlCard.setAttribute("role", "group");
@@ -533,6 +554,9 @@ function render(s: State) {
           b.setAttribute("aria-label", opt.title);
           if (!footballCard.isConnected) el("cards").append(footballCard);
           footballCard.append(b);
+        } else if (id.startsWith("peak-")) {
+          if (!peakCard.isConnected) el("cards").prepend(peakCard);
+          peakCard.append(b);
         } else if (id.startsWith("brawl-")) {
           if (!brawlCard.isConnected) el("cards").append(brawlCard);
           brawlCard.append(b);
@@ -562,7 +586,8 @@ function render(s: State) {
       "list",
       [...s.players].sort((a, b) => b.score - a.score),
     );
-    button("againBrawl").hidden = s.players.length !== 1 || s.host !== me;
+    button("againPeak").hidden = button("againBrawl").hidden =
+      s.players.length !== 1 || s.host !== me;
     if (quickArena) {
       const arena = quickArena;
       quickArena = "";
@@ -627,7 +652,8 @@ function render(s: State) {
       );
       active = String(s.roundId);
     }
-    el("hud").hidden = host.module?.id === "brawl";
+    el("hud").hidden =
+      host.module?.id === "brawl" || host.module?.id === "peak";
     if (s.frame) host.module?.receive(s.frame);
     if (
       s.phase === "LOADING" &&
@@ -883,7 +909,12 @@ button("dash").onpointerdown = (e) => {
   }
 };
 window.onkeydown = (e) => {
-  if (state?.phase !== "PLAYING" || host.module?.id === "brawl") return;
+  if (
+    state?.phase !== "PLAYING" ||
+    host.module?.id === "brawl" ||
+    host.module?.id === "peak"
+  )
+    return;
   keys.add(e.code);
   if (e.code === "KeyE" && !e.repeat) controls();
   if (e.code === "Space" && !e.repeat) {
@@ -908,7 +939,8 @@ function controls() {
     state?.phase !== "PLAYING" ||
     lost ||
     document.hidden ||
-    host.module?.id === "brawl"
+    host.module?.id === "brawl" ||
+    host.module?.id === "peak"
   )
     return;
   const axis = (a: string, b: string) => +keys.has(a) - +keys.has(b);
@@ -943,3 +975,4 @@ function controls() {
 setInterval(controls, 40);
 if (code) enter(code);
 else if (params.get("game") === "brawl") openBrawl();
+else if (params.get("game") === "peak") openPeak();

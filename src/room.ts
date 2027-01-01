@@ -109,10 +109,14 @@ export class Room {
         this.ties = [];
         this.choice = "";
         this.ready.clear();
-        // Only a lone host may go directly to a Brawl arena.
+        // Quick play is solo only. Groups always vote.
         if (
           this.people.size === 1 &&
-          eligible.some((o) => o.id === m.arena && o.id.startsWith("brawl-"))
+          eligible.some(
+            (o) =>
+              o.id === m.arena &&
+              (o.id.startsWith("brawl-") || o.id.startsWith("peak-")),
+          )
         ) {
           this.choice = m.arena;
           this.load();
@@ -178,7 +182,7 @@ export class Room {
     const o = this.options.find((o) => o.id === this.choice)!;
     this.roster = [...this.people.values()];
     if (
-      this.roster.length === 1 ||
+      (this.roster.length === 1 && !o.id.startsWith("peak-")) ||
       (o.id === "motors" && this.roster.length % 2 === 1)
     )
       this.roster.push({

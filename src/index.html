@@ -57,6 +57,9 @@
             placeholder="Your name"
             autocomplete="off"
           />
+          <button class="quickBrawl peakPlay" id="playPeak">
+            <span>Panda Peak</span><small>Solo · Save Princess Nurit!</small>
+          </button>
           <button class="quickBrawl" id="playBrawl">
             <span>Play Panda Brawl</span><small>Solo · Choose an arena</small>
           </button>
@@ -84,6 +87,9 @@
             <span id="count"></span>
           </div>
           <div id="list"></div>
+          <button class="quickBrawl peakPlay" id="againPeak" hidden>
+            Play Panda Peak
+          </button>
           <button class="quickBrawl" id="againBrawl" hidden>
             Play Panda Brawl
           </button>
@@ -137,6 +143,21 @@
       <button id="skill">GUARD</button>
       <button id="dash">DASH</button>
     </div>
+    <dialog id="peakMaps" aria-labelledby="peakTitle">
+      <div class="row">
+        <h2 id="peakTitle">Panda Peak</h2>
+        <button id="closePeak" aria-label="Close">×</button>
+      </div>
+      <p>
+        Zarga the rat has locked Princess Nurit in his summit chalet. Collect
+        gems, race your friends and take him down together!
+      </p>
+      <div id="peakChoices"></div>
+      <p>
+        Solo adventure here. To play together, create a room and vote for Panda
+        Peak.
+      </p>
+    </dialog>
     <dialog id="brawlMaps" aria-labelledby="brawlTitle">
       <div class="row">
         <h2 id="brawlTitle">Panda Brawl</h2>

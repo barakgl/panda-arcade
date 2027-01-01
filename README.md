@@ -1,6 +1,19 @@
 # Panda Arcade
 
-A Three.js party game for 1–8 players on one network or an online room. Vote for **Panda Race**, **Panda Brawl**, **Bamboo Bump** or either version of **Football**.
+A Three.js party game for 1–8 players on one network or an online room. Vote for **Panda Peak**, **Panda Race**, **Panda Brawl**, **Bamboo Bump** or either version of **Football**.
+
+### Panda Peak · Save Princess Nurit!
+
+Choose **Panda Peak** on the home screen for solo play. In a room, vote for one stage or **Full adventure** with up to eight players. Each stage has a 90–115 second limit. When one skier finishes, everyone else has up to 16 seconds to catch up. At least one player must finish to unlock the next stage.
+
+- **Powder Valley** has spring mushrooms, moving lifts and Zarga’s barrel ambushes. Collect diamonds and dash through question crates for points.
+- **Frozen Gondola Ridge** has wall jumps, wind and collapsing bridges. Grab hot cocoa to melt ice and reveal gems for everyone.
+- **Fiat Panda Highway** has automatic launch ramps. Use the horn to ram barricades and bump other cars.
+- **Zarga’s Summit Chalet** is a team fight. Use a mushroom to land on Zarga or take a temporary Panda and ram him. Three hits free Nurit and earn the whole team a trophy. Zarga is a boss only.
+
+Hold the left side to steer. Hold **Jump** longer to go higher. Tap **Dash** or **Horn** for a burst of speed. On a keyboard use arrows or A/D, Space to jump and X or Shift to dash. Change outfits and choose a helmet with goggles in **Choose character**.
+
+The shared course file is [stages.json](src/games/peak/stages.json). Terrain uses ascending [x, height] pairs in metres. Gaps, bridges, gusts and towers use [left, right]. Lifts use [centre, height, width, horizontal travel, vertical travel]. A gem uses [x, height above terrain, optional ice block index]. Use fewer than 32 entries per collection of pickups or breakable objects. Run `npm run build` and `npm test` to check the campaign, then `node tests/peak-live.mjs` with CHROME pointing at Chromium for a two-client test.
 
 ### Panda Brawl
 
