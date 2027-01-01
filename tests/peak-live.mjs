@@ -58,38 +58,72 @@ try {
   await q.waitForSelector("#list .player:nth-child(2)");
   await p.tap("#start");
 
-  for (const page of [p, q]) await page.tap("#vote-peak-powder");
+  const boss = !!process.env.PEAK_BOSS;
+  for (const page of [p, q])
+    await page.tap(boss ? "#vote-peak-chalet" : "#vote-peak-powder");
   await shot(p, "peak-vote");
   await shot(q, "peak-vote-wide");
   for (const page of [p, q])
     await page.waitForSelector("#peak[data-phase=PLAYING]", { timeout: 35000 });
-  const rocker = q.locator(".peakMove");
-  const rect = await rocker.boundingBox();
-  const session = await q.context().newCDPSession(q);
-  const touch = (type, touchPoints) =>
-    session.send("Input.dispatchTouchEvent", { type, touchPoints });
-  const right = { x: Math.round(rect.width * 0.67), y: 330, id: 1 };
-  await touch("touchStart", [right]);
-  await q.waitForFunction(
-    () => Number(document.querySelector("#peak").dataset.meters) > 3,
-  );
-  await touch("touchStart", [right, { x: 780, y: 326, id: 2 }]);
-  await q.waitForSelector(".peakJump.down");
-  await q.waitForTimeout(300);
-  await touch("touchEnd", []);
-  await q.tap(".peakBoost");
-  await q.waitForSelector(".peakBoost.cool");
-  await q.waitForTimeout(1100);
-  await shot(q, "peak-run");
-  await shot(p, "peak-portrait");
-  await p.reload();
-  await p.waitForSelector("#peak[data-phase=PLAYING]");
-  assert.equal(await p.locator("#peak").count(), 1);
-  assert.equal(await p.locator("#peak").getAttribute("data-stage"), "powder");
-  assert.deepEqual(errors, []);
-  console.log(
-    "Panda Peak passed two-phone voting, steering, jump, dash and reconnect",
-  );
+  if (boss) {
+    const reach = async (page, key) => {
+      await page.keyboard.down("Space");
+      await page.keyboard.down(key);
+      await page.waitForTimeout(230);
+      await page.keyboard.up(key);
+      await page.waitForTimeout(490);
+      await page.keyboard.up("Space");
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector("#peak .scoreboard small")
+            ?.textContent.includes("Open"),
+        null,
+        { timeout: 5500 },
+      );
+    };
+    await Promise.all([reach(p, "ArrowLeft"), reach(q, "ArrowRight")]);
+    await shot(q, "chalet-open");
+    await p.close();
+    await q.waitForFunction(() =>
+      document
+        .querySelector("#peak .scoreboard small")
+        ?.textContent.includes("Solo"),
+    );
+    await shot(q, "chalet-solo");
+    assert.deepEqual(errors, []);
+    console.log(
+      "Both balconies opened the shield. Disconnect returned the encounter to solo.",
+    );
+  } else {
+    const rocker = q.locator(".peakMove");
+    const rect = await rocker.boundingBox();
+    const session = await q.context().newCDPSession(q);
+    const touch = (type, touchPoints) =>
+      session.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const right = { x: Math.round(rect.width * 0.67), y: 330, id: 1 };
+    await touch("touchStart", [right]);
+    await q.waitForFunction(
+      () => Number(document.querySelector("#peak").dataset.meters) > 3,
+    );
+    await touch("touchStart", [right, { x: 780, y: 326, id: 2 }]);
+    await q.waitForSelector(".peakJump.down");
+    await q.waitForTimeout(300);
+    await touch("touchEnd", []);
+    await q.tap(".peakBoost");
+    await q.waitForSelector(".peakBoost.cool");
+    await q.waitForTimeout(1100);
+    await shot(q, "peak-run");
+    await shot(p, "peak-portrait");
+    await p.reload();
+    await p.waitForSelector("#peak[data-phase=PLAYING]");
+    assert.equal(await p.locator("#peak").count(), 1);
+    assert.equal(await p.locator("#peak").getAttribute("data-stage"), "powder");
+    assert.deepEqual(errors, []);
+    console.log(
+      "Panda Peak passed two-phone voting, steering, jump, dash and reconnect",
+    );
+  }
 } finally {
   await browser?.close();
   server.kill();

@@ -1,4 +1,7 @@
 import * as T from "three";
+import { paintKit } from "./toon.mjs";
+import { cast } from "./cast.mjs";
+import { scoreboard, telegraph } from "./hud.mjs";
 import { car, solid } from "../motors/model";
 import { palette } from "../../types";
 import * as audio from "../../audio.js";
@@ -9,7 +12,7 @@ import { stages, ground, clamp } from "./rules.mjs";
 const { abs, min, max, sin, cos, PI } = Math;
 const ink = "#111839",
   yellow = "#ffda5b";
-function actor(ctx, assets, p, i) {
+function actor(ctx, assets, p, i, kit) {
   const man = assets.character(p),
     j = man.userData.joints,
     outfit = solid();
@@ -33,27 +36,55 @@ function actor(ctx, assets, p, i) {
     rack.box(yellow, a, 2.37, 0.45, 0.18, 0.11, 3.9);
   panda.group.add(rack.build());
   panda.group.scale.setScalar(0.86);
+  kit.dress(ski);
+  kit.dress(panda.group);
   const shadow = new T.Mesh(
-    new T.CircleGeometry(1, 20),
+    new T.PlaneGeometry(),
     new T.MeshBasicMaterial({
-      color: "#19315e",
+      map: kit.glow,
       transparent: true,
-      opacity: 0.37,
       depthWrite: false,
+      color: "#150f2e",
+      opacity: 0.89,
     }),
   );
   shadow.rotation.x = -PI / 2;
+  let lastV = 0,
+    bounce = 0;
   ctx.scene.add(ski, panda.group, shadow);
-  return (v, s, t) => {
+  return (v, s, t, dt, f) => {
     const [x, y, dir, speed, vy] = v,
       driving = !!v[13] || s.id === "highway",
       floor = ground(s, x);
-    const blink = v[12] > 0.05 && v[12] < 1.06 && t > 1.2 && sin(t * 29) > 0;
+    const blink =
+      !v[17] && v[12] > 0.05 && v[12] < 1.06 && t > 1.2 && sin(t * 29) > 0.7;
     ski.visible = !driving && !blink;
     panda.group.visible = driving && !blink;
-    shadow.visible = !s.gaps.some(([a, b]) => x > a && x < b);
-    shadow.scale.set(driving ? 2 : 1.16, 0.51, 1);
-    shadow.position.set(x, floor + 0.024, 0);
+    if (!v[21]) {
+      ski.visible = panda.group.visible = shadow.visible = false;
+      return;
+    }
+    const hole =
+      f.boss?.tile >= 0 && f.boss.fracture <= 2.45
+        ? s.boss.tiles[f.boss.tile]
+        : null;
+    const platforms = (s.decks || []).filter(
+      ([a, b, w]) => abs(x - a) < w / 2 && y >= b - 0.08,
+    );
+    const under = max(floor, ...platforms.map((d) => d[1]));
+    shadow.visible =
+      platforms.length > 0 ||
+      ![...s.gaps, ...(hole ? [hole] : [])].some(([a, b]) => x > a && x < b);
+    shadow.scale.set(driving ? 5 : 2.8, 2, 1);
+    shadow.position.set(x, under + 0.046, 0);
+    if (lastV < -3 && vy === 0) bounce = -0.2;
+    if (vy > 7 && lastV <= 0) bounce = 0.19;
+    lastV = vy;
+    bounce *= Math.exp(-dt * 10);
+    for (const root of [ski, panda.group]) {
+      const k = root === ski ? 1.13 : 0.86;
+      root.scale.set(k * (1 - bounce * 0.55), k * (1 + bounce), k);
+    }
     const tilt =
       abs(y - floor) < 0.17
         ? Math.atan(ground(s, x + 0.5) - ground(s, x - 0.5))
@@ -85,6 +116,7 @@ export class PeakScreen {
   constructor(ctx, assets, room, players, choice) {
     ctx.scene.fog = new T.Fog(0xb0c9e6, 39, 51);
     this.ctx = ctx;
+    this.reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.players = players;
     this.me = players.findIndex((p) => p.id === room.me);
     this.campaign = choice === "peak-story";
@@ -115,8 +147,12 @@ export class PeakScreen {
       room,
       () => this.phase === "PLAYING" && !this.state?.end,
     );
-    this.scenery = scenery(ctx);
-    this.actors = players.map((p, i) => actor(ctx, assets, p, i));
+    const kit = paintKit(ctx, assets);
+    this.score = scoreboard(this.root, this.campaign);
+    this.cast = cast(ctx, kit);
+    this.scenery = scenery(ctx, kit);
+    this.pause = this.punch = 0;
+    this.actors = players.map((p, i) => actor(ctx, assets, p, i, kit));
     this.sparkles = [];
     this.size = "";
   }
@@ -175,15 +211,42 @@ export class PeakScreen {
       if (f.stage === 2 || p[13]) audio.horn(0.4);
       else audio.rush(0.14);
     }
-    if (f.boss && prev.boss[1] > f.boss[1]) {
-      this.burst(f.boss[0], 3, yellow, 30);
-      audio.thud(0.9);
+    for (const [i, q] of f.riders.entries()) {
+      const old = prev.riders[i];
+      if (q[17] > old[17] || q[18] > old[18])
+        this.burst(q[0], q[1] + 1, "#6effff", 18);
+      if ((q[4] === 0 && old[4] < -3) || (q[4] > 9 && old[4] <= 0))
+        this.burst(q[0], q[1], "white", 7);
+    }
+    if (f.boss?.warn && !prev.boss?.warn)
+      audio.tone(190, 0.28, "triangle", 0.12, 115);
+    if (f.boss?.open && !prev.boss?.open)
+      audio.tone(640, 0.21, "sine", 0.16, 1220);
+    if (f.boss && f.boss.impact !== prev.boss.impact) {
+      this.punch = 0.39;
+      this.pause = 4 / 60;
+      this.burst(f.boss.x, 2.9, "#ff992a", 29);
+      this.burst(f.boss.x, 2.6, "#fff3a1", 22);
+      if (f.boss.kind === "ram") audio.horn(0.5);
+      else audio.thud(0.92);
+    } else if (
+      f.broken !== prev.broken ||
+      p[19] !== old[19] ||
+      p[7] !== old[7]
+    ) {
+      this.punch = 0.17;
+      this.burst(p[0] + 1, p[1] + 0.72, yellow, 20);
     }
     if (f.end && !prev.end && f.win) audio.cup();
   }
   draw(dt) {
     const f = this.state;
     if (!f) return;
+    if (this.pause > 1e-8) {
+      this.pause -= dt;
+      return;
+    }
+    this.punch = max(0, this.punch - dt);
     const s = this.s,
       t = f.time,
       g = this.g,
@@ -211,10 +274,13 @@ export class PeakScreen {
     const p = this.riders[this.me],
       car = f.stage === 2 || !!p[13],
       boss = f.boss;
-    const halfH = max(
-        boss ? 9.35 : car ? 8.3 : 6.9,
-        ((boss ? 10.8 : car ? 10 : 8.5) * h) / w,
-      ),
+    const hit = this.reducedMotion ? 0 : this.punch / 0.39;
+    const halfH =
+        (1 - hit * 0.052) *
+        max(
+          boss ? 9.55 : car ? 8.3 : 6.9,
+          ((boss ? 10.8 : car ? 10 : 8.5) * h) / w,
+        ),
       halfW = (halfH * w) / h;
     const floor = ground(s, p[0]),
       target = boss
@@ -224,8 +290,8 @@ export class PeakScreen {
     const blend = this.cx === null ? 1 : 1 - Math.exp(-dt * 9);
     this.cx = (this.cx ?? 0) * (1 - blend) + target * blend;
     this.cy = (this.cy ?? 0) * (1 - blend) + top * blend;
-    const cx = this.cx,
-      cy = this.cy;
+    const cx = this.cx + hit * 0.23 * cos(153 * hit),
+      cy = this.cy + hit * 0.17 * sin(124 * hit);
     cam.left = -halfW;
     cam.right = halfW;
     cam.top = halfH;
@@ -235,8 +301,9 @@ export class PeakScreen {
     cam.updateProjectionMatrix();
     this.bg.style.transform =
       "translate(" + cos(cx * 0.013) * 7 + "%," + cy * 0.14 + "%)";
+    this.cast(s, f, t, dt, cx);
     this.scenery(s, f, p, cx, cy, min(halfW, 29), t);
-    this.riders.forEach((v, i) => this.actors[i](v, s, t));
+    this.riders.forEach((v, i) => this.actors[i](v, s, t, dt, f));
     const u = w / (2 * halfW),
       X = (x) => w * 0.5 + (x - cx) * u,
       Y = (y) => h * 0.5 + (cy - y) * u * 0.993;
@@ -280,11 +347,19 @@ export class PeakScreen {
         stamp("?", X(x), Y(ground(s, x) + 0.72), u * 1.03, ink, null);
     });
     if (boss) {
-      if (!f.win) stamp("ZARGA", X(boss[0]), Y(4.55), 11, yellow);
-      if (boss[3] && !f.win)
-        stamp("PANDA", X(boss[3]), Y(2.7), 11, ink, yellow);
-      if (compact) stamp("NURIT", X(13), Y(9.95), 11, "white", "#ab2959");
+      telegraph(s, boss, t, g, u, X, Y, stamp);
     } else {
+      for (const [i, [a]] of (s.switches || []).entries()) {
+        const d = s.decks.find((d) => d[0] === a);
+        stamp(
+          f.links[i] > t ? "OPEN" : "LINK",
+          X(a),
+          Y(d[1] - 0.45),
+          10,
+          ink,
+          yellow,
+        );
+      }
       for (const [a, b] of s.gaps)
         if (abs(a - cx) < halfW && a > p[0] - 2) {
           const idx = s.bridges?.findIndex(([x]) => x === a) ?? -1;
@@ -300,10 +375,11 @@ export class PeakScreen {
         }
     }
     this.riders.forEach(([a, b], i) => {
+      if (!this.riders[i][21]) return;
       const x = X(a),
         y = Y(b + 2.87),
         local = i === this.me;
-      if (local && this.riders.length === 1 && t > 5) return;
+      if (local && this.riders.length === 1 && (boss || t > 5)) return;
       const label = local ? "YOU" : this.players[i].name.slice(0, 9);
       if (x < 0 || x > w) {
         const str = label + " " + Math.round(abs(a - p[0])) + "m";
@@ -335,39 +411,23 @@ export class PeakScreen {
       );
     for (const a of this.sparkles) {
       a.age -= dt;
+      if (a.age <= 0) continue;
       a.x += a.vx * dt;
       a.y += a.vy * dt;
       a.vy -= dt * 21;
       g.fillStyle = a.c;
-      g.fillRect(X(a.x), Y(a.y), a.age * 9, a.age * 14);
+      g.save();
+      g.translate(X(a.x), Y(a.y));
+      g.rotate(a.age * 14 + a.vx);
+      if (a.c === "white") {
+        g.beginPath();
+        g.arc(0, 0, a.age * 7, 0, 2 * PI);
+        g.fill();
+      } else g.fillRect(0, 0, a.age * 8, a.age * 17);
+      g.restore();
     }
     this.sparkles = this.sparkles.filter((a) => a.age > 0);
-    const barW = min(w - 135, 458),
-      bx = (w - barW) / 2;
-    g.beginPath();
-    g.roundRect(bx, 12, barW, 53, 16);
-    g.fillStyle = ink + "ee";
-    g.fill();
-    const title = (this.campaign ? f.stage + 1 + "/4 · " : "") + s.name;
-    stamp(title, w / 2, 27, compact ? 13 : 16, "white", null, barW - 8);
-    const clock =
-      Math.floor(f.left / 60) + ":" + String(f.left % 60).padStart(2, "0");
-    const status = boss
-      ? "ZARGA " + "♥".repeat(boss[1]) + "♡".repeat(3 - boss[1])
-      : Math.floor(p[0]) + " / " + s.finish + " m";
-    stamp(
-      clock + "     " + status + "     " + p[5] + " pts",
-      w / 2,
-      48,
-      compact ? 12 : 14,
-      yellow,
-      null,
-      barW - 6,
-    );
-    if (!boss) {
-      g.fillStyle = "#36e8bf";
-      g.fillRect(bx + 10, 61, ((barW - 20) * p[0]) / s.finish, 4);
-    }
+    this.score(s, f, p);
     const waiting = this.phase !== "PLAYING" || f.wait;
     if (waiting || f.end) {
       const str = f.end
@@ -386,29 +446,6 @@ export class PeakScreen {
       stamp(info, w / 2, h * 0.34 + 48, 16);
     } else if (p[14])
       stamp("Finished · Waiting for your friends", w / 2, h * 0.32, 17, yellow);
-    else {
-      const message = p[13]
-        ? "Ram Zarga! · " + Math.ceil(p[13]) + "s"
-        : p[11]
-          ? "Hot cocoa · " + Math.ceil(p[11]) + "s"
-          : boss
-            ? boss[4] < 0.6
-              ? "Jump the shockwave!"
-              : "Stomp Zarga or ram him"
-            : t < 6
-              ? s.tip
-              : "";
-      if (message)
-        stamp(
-          message,
-          compact ? w * 0.5 : w * 0.56,
-          h * (compact ? 0.75 : 0.89),
-          13,
-          "white",
-          ink + "de",
-          compact ? w - 14 : w * 0.31,
-        );
-    }
     const action = p[9] ? p[9].toFixed(1) + "s" : car ? "Horn" : "Dash";
     if (this.boost.textContent !== action) this.boost.textContent = action;
     this.boost.classList.toggle("cool", !!p[9]);

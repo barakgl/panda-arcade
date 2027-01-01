@@ -6,14 +6,16 @@ A Three.js party game for 1–8 players on one network or an online room. Vote f
 
 Choose **Panda Peak** on the home screen for solo play. In a room, vote for one stage or **Full adventure** with up to eight players. Each stage has a 90–115 second limit. When one skier finishes, everyone else has up to 16 seconds to catch up. At least one player must finish to unlock the next stage.
 
-- **Powder Valley** has spring mushrooms, moving lifts and Zarga’s barrel ambushes. Collect diamonds and dash through question crates for points.
+- **Powder Valley** has spring mushrooms, moving lifts and Zarga’s barrel ambushes. Collect diamonds and dash through question crates for points. Land on a high LINK switch here or on the ridge to build a ten-second crossing for the whole team.
 - **Frozen Gondola Ridge** has wall jumps, wind and collapsing bridges. Grab hot cocoa to melt ice and reveal gems for everyone.
-- **Fiat Panda Highway** has automatic launch ramps. Use the horn to ram barricades and bump other cars.
-- **Zarga’s Summit Chalet** is a team fight. Use a mushroom to land on Zarga or take a temporary Panda and ram him. Three hits free Nurit and earn the whole team a trophy. Zarga is a boss only.
+- **Fiat Panda Highway** has automatic launch ramps. Fly through a gold ring for a boost on landing. Use the horn to ram barricades and bump other cars.
+- **Zarga’s Summit Chalet** is a team fight. Hold plates A and B together to open the shield for six seconds. With one player connected, each plate stays active for nine seconds after you leave it. Use a mushroom or leap from a balcony to stomp Zarga. Three successful stomps rescue Nurit and earn the team a trophy.
+
+The upper-left button summons a Panda that charges automatically and stuns Zarga. The plates still control the shield. Watch for warning arrows before snowballs, jump away from cracked tiles and icicle rings after the first hit, then use the high balconies or mushrooms to evade the last phase’s tall shockwaves. Dash into a frozen friend to free them early.
 
 Hold the left side to steer. Hold **Jump** longer to go higher. Tap **Dash** or **Horn** for a burst of speed. On a keyboard use arrows or A/D, Space to jump and X or Shift to dash. Change outfits and choose a helmet with goggles in **Choose character**.
 
-The shared course file is [stages.json](src/games/peak/stages.json). Terrain uses ascending [x, height] pairs in metres. Gaps, bridges, gusts and towers use [left, right]. Lifts use [centre, height, width, horizontal travel, vertical travel]. A gem uses [x, height above terrain, optional ice block index]. Use fewer than 32 entries per collection of pickups or breakable objects. Run `npm run build` and `npm test` to check the campaign, then `node tests/peak-live.mjs` with CHROME pointing at Chromium for a two-client test.
+The shared course file is [stages.json](src/games/peak/stages.json). Terrain uses ascending [x, height] pairs in metres. Gaps, bridges, gusts and towers use [left, right]. Lifts use [centre, height, width, horizontal travel, vertical travel]. A gem uses [x, height above terrain, optional ice block index]. Use fewer than 32 entries per collection of pickups or breakable objects. Run `npm run build` and `npm test` to check the campaign, then `node tests/peak-live.mjs` with CHROME pointing at Chromium for a two-client test. Set `PEAK_BOSS=1` for the two-plate and disconnect test.
 
 ### Panda Brawl
 

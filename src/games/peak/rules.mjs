@@ -1,3 +1,4 @@
+import { Fight, freeze, thaw } from "./fight.mjs";
 import stages from "./stages.json" with { type: "json" };
 export { stages };
 const { abs, min, max, sin, sign } = Math;
@@ -51,7 +52,12 @@ function spawn(p, x, y) {
 export class Adventure {
   constructor(players, choice) {
     this.campaign = choice === "peak-story";
-    this.people = players.map(({ id }) => ({ id, points: 0, hits: 0 }));
+    this.people = players.map((seat) => ({
+      id: seat.id,
+      seat,
+      points: 0,
+      hits: 0,
+    }));
     this.start(
       this.campaign ? 0 : stages.findIndex((s) => "peak-" + s.id === choice),
     );
@@ -69,15 +75,8 @@ export class Adventure {
     this.arrived = 0;
     this.win = false;
     this.end = 0;
-    this.boss = {
-      x: 13,
-      hp: s.boss?.hits ?? 0,
-      hurt: 0,
-      next: 3,
-      shots: [],
-      drop: 0,
-      carAt: 9,
-    };
+    this.boss = s.boss ? new Fight(s, this.people) : null;
+    this.links = (s.switches || []).map(() => 0);
     this.people.forEach((p, i) => {
       Object.assign(p, {
         axis: 0,
@@ -89,6 +88,10 @@ export class Adventure {
         flag: 0,
         cocoa: 0,
         car: 0,
+        frozen: 0,
+        savesReceived: 0,
+        rings: 0,
+        landing: 0,
         items: 0,
         boxes: 0,
         cups: 0,
@@ -113,6 +116,10 @@ export class Adventure {
       this.wait = max(0, this.wait - dt);
       return;
     }
+    if (this.boss?.stop > 1e-8) {
+      this.boss.stop = max(0, this.boss.stop - dt);
+      return;
+    }
     if (this.end) {
       this.end -= dt;
       if (this.end <= 0) {
@@ -128,38 +135,32 @@ export class Adventure {
     }
     const s = this.s;
     this.time += dt;
-    if (s.boss) this.moveBoss(dt);
-    for (const p of this.people) if (!p.finish && !this.end) this.move(p, dt);
+    this.boss?.tick(dt);
+    for (const p of this.people) {
+      p.before = p.y;
+      if (!p.finish && (!this.boss || p.seat.online !== false))
+        this.move(p, dt);
+    }
+    this.boss?.resolve(this, dt);
+    for (const p of this.people)
+      if (p.boost && p.seat.online !== false) {
+        for (const q of this.people)
+          if (
+            q.frozen &&
+            q.seat.online !== false &&
+            abs(q.x - p.x) < 1.7 &&
+            abs(q.y - p.y) < 1.8
+          ) {
+            thaw(q);
+            p.points += 10;
+          }
+      }
     if (
       !this.end &&
       (this.time >= this.limit || this.arrived === this.people.length)
     ) {
       this.win = this.arrived > 0;
       this.end = 2.4;
-    }
-  }
-  moveBoss(dt) {
-    const b = this.boss,
-      c = this.s.boss;
-    b.hurt = max(0, b.hurt - dt);
-    if (!b.hurt) {
-      b.travel = (b.travel || 0) + dt;
-      b.x = 13 + sin(b.travel * c.speed) * c.range;
-    }
-    if (this.time >= b.next) {
-      const n = Math.floor(b.next / c.fire);
-      for (const dir of [-1, 1]) b.shots.push([b.x, 0, dir, n % 2]);
-      b.next += c.fire - 0.24 * (c.hits - b.hp);
-    }
-    for (const o of b.shots) {
-      o[0] += dt * o[2] * (o[3] ? 7 : 8.6);
-      o[1] = 0.68 + (o[3] ? abs(sin(this.time * 4)) * 0.95 : 0);
-    }
-    b.shots = b.shots.filter((o) => o[0] > -1 && o[0] < this.s.finish + 1);
-    if (this.time >= b.carAt) {
-      b.drop =
-        c.carSpots[Math.floor(this.time / c.carEvery) % c.carSpots.length];
-      b.carAt += c.carEvery;
     }
   }
   hurt(p, dir) {
@@ -172,41 +173,6 @@ export class Adventure {
     p.land = false;
     p.ride = -1;
     p.points = max(0, p.points - 2);
-  }
-  bossContact(p, oldY) {
-    const b = this.boss,
-      s = this.s,
-      c = s.boss;
-    if (b.drop && abs(p.x - b.drop) < 1.45 && p.y < 2) {
-      p.car = c.carDuration;
-      b.drop = 0;
-      p.cool = 0;
-    }
-    const dx = p.x - b.x;
-    if (!b.hurt && abs(dx) < (p.car ? 2.6 : 1.7)) {
-      if (
-        (oldY >= 3.45 && p.y <= 3.52 && p.vy < 0) ||
-        (p.car && p.boost && p.y < 3)
-      ) {
-        p.points += 50;
-        p.hits++;
-        b.hp--;
-        b.hurt = 1.75;
-        p.boost = 0;
-        p.v = sign(dx || 1) * 6;
-        p.vy = 11;
-        p.land = false;
-        p.guard = 1.2;
-        p.ride = -1;
-        if (!b.hp) {
-          this.win = true;
-          this.end = 4;
-          b.shots = [];
-        }
-      } else if (p.y < 3.1) this.hurt(p, sign(dx || 1));
-    }
-    for (const [x, y, dir] of b.shots)
-      if (abs(x - p.x) < 1 && p.y < y + 0.56) this.hurt(p, dir);
   }
   move(p, dt) {
     const s = this.s,
@@ -222,6 +188,12 @@ export class Adventure {
       "car",
     ])
       p[key] = max(0, p[key] - dt);
+    if (p.frozen) {
+      p.frozen = max(0, p.frozen - dt);
+      p.v = p.buffer = 0;
+      p.push = false;
+      if (!p.frozen) thaw(p);
+    }
     const car = this.index === 2 || p.car > 0,
       speed = car ? 11.95 : p.cocoa ? 9.7 : 6.65;
     if (p.axis && !p.boost && !p.stun && !p.lock) p.face = sign(p.axis);
@@ -244,7 +216,7 @@ export class Adventure {
     }
     p.buffer = max(0, p.buffer - dt);
     p.coyote = max(0, p.coyote - dt);
-    if (!p.stun && !p.lock) {
+    if (!p.frozen && !p.stun && !p.lock) {
       const target = p.boost ? p.face * speed * 1.8 : p.axis * speed;
       p.v += clamp(target - p.v, -dt * (car ? 35 : 61), dt * (car ? 35 : 61));
     }
@@ -273,7 +245,17 @@ export class Adventure {
       }
     }
     const h = ground(s, p.x),
-      gap = s.gaps.some((r) => inside(p.x, r));
+      gap =
+        s.gaps.some((r) => inside(p.x, r)) ||
+        (this.boss?.hole && inside(p.x, this.boss.hole));
+    s.switches?.forEach(([key], i) => {
+      const deck = s.decks.find((d) => d[0] === key);
+      if (p.land && abs(x - key) < 1.35 && abs(y - deck[1]) < 0.15)
+        this.links[i] = this.time + 10;
+    });
+    const aid = s.switches?.some(
+      ([, a, b], i) => this.links[i] > this.time && p.x > a && p.x < b,
+    );
     const bridge = s.bridges?.findIndex((r) => inside(p.x, r)) ?? -1;
     const intact =
       bridge >= 0 &&
@@ -283,7 +265,7 @@ export class Adventure {
     let floor = -Infinity,
       ride = -1;
     if (
-      (!gap || intact) &&
+      (!gap || intact || aid) &&
       (p.land || y >= ground(s, x) - 0.13) &&
       p.y <= h + 0.06 &&
       p.vy <= 0
@@ -306,17 +288,26 @@ export class Adventure {
     p.land = floor !== -Infinity;
     p.ride = ride;
     if (p.land) {
+      if (p.landing) {
+        p.cool = 0;
+        p.boost = 0.48;
+        p.face = 1;
+        p.points += 15;
+        p.landing = 0;
+      }
       p.y = floor;
       p.vy = 0;
       p.spring = false;
       if (
         intact &&
+        !p.frozen &&
         floor === h &&
         (!this.crumble[bridge] || this.time - this.crumble[bridge] > 4.6)
       )
         this.crumble[bridge] = this.time;
       const ramp = s.ramps?.some((a) => x < a && p.x >= a);
       if (
+        !p.frozen &&
         floor === h &&
         (ramp || s.springs?.some((a) => abs(p.x - a) < 0.76))
       ) {
@@ -333,13 +324,24 @@ export class Adventure {
         for (const a of s.flags) if (p.x >= a) p.flag = max(a, p.flag);
     }
     if (p.y < h - 4.2) {
-      const a = p.flag || 1;
+      const a = s.boss ? (p.x < 13 ? 3.3 : 22.7) : p.flag || 1;
+      p.frozen = p.landing = 0;
       spawn(p, a, ground(s, a));
       p.points = max(0, p.points - 4);
       p.falls++;
       return;
     }
     const near = (a, r = 1) => abs(p.x - a) < r && p.y < ground(s, a) + 1.75;
+    s.rings?.forEach(([a, d], i) => {
+      if (
+        !(p.rings & (1 << i)) &&
+        abs(p.x - a) < 1.05 &&
+        abs(p.y + 1 - ground(s, a) - d) < 2.4
+      ) {
+        p.rings |= 1 << i;
+        p.landing = 1;
+      }
+    });
     s.gems?.forEach(([a, d, ice], i) => {
       if (ice !== undefined && !(this.ice & (1 << ice))) return;
       if (
@@ -406,12 +408,12 @@ export class Adventure {
           this.hurt(q, p.face);
       }
     const collide = ([a, b]) => {
-      if (abs(p.x - a) < 1.03 && abs(p.y + 0.8 - b) < 1.28) this.hurt(p, -1);
+      if (abs(p.x - a) < 1.03 && abs(p.y + 0.8 - b) < 1.28 && !p.boost)
+        freeze(p);
     };
     for (const a of s.snowballs || []) collide(snow(s, a, this.time));
     for (const a of s.ambush || []) collide(barrel(s, a, this.time));
-    if (s.boss) this.bossContact(p, y);
-    else if (p.x >= s.finish) {
+    if (!s.boss && p.x >= s.finish) {
       p.finish = ++this.arrived;
       p.points += max(20, 65 - p.finish * 5);
       this.limit = min(this.limit, this.time + 16);
@@ -419,7 +421,7 @@ export class Adventure {
   }
   snapshot() {
     // Rider tuple: x, y, facing, vx, vy, points, gems/crates/cocoa masks, cooldown,
-    // dash, cocoa, immunity, car time, finish order, falls, boss hits.
+    // dash, cocoa, immunity, car time, finish order, falls, boss hits, frozen, revives, rings, landing boost, connected.
     const b = this.boss;
     return {
       stage: this.index,
@@ -431,16 +433,8 @@ export class Adventure {
       broken: this.broken,
       ice: this.ice,
       crumble: this.crumble.map(round),
-      boss: this.s.boss
-        ? [
-            round(b.x),
-            b.hp,
-            round(b.hurt),
-            b.drop,
-            round(b.next - this.time),
-            b.shots.map(([x, y, , k]) => [round(x), round(y), k]),
-          ]
-        : null,
+      links: this.links.map(round),
+      boss: b?.snapshot() ?? null,
       riders: this.people.map((p) => [
         round(p.x),
         round(p.y),
@@ -459,6 +453,11 @@ export class Adventure {
         p.finish,
         p.falls,
         p.hits,
+        round(p.frozen),
+        p.savesReceived,
+        p.rings,
+        p.landing,
+        p.seat.online !== false ? 1 : 0,
       ]),
     };
   }

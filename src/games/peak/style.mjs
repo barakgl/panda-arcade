@@ -5,6 +5,7 @@ export const style = `
 #peak .peakMove{position:absolute;left:0;bottom:0;width:48%;height:76%;display:flex;align-items:end;justify-content:center;gap:clamp(6px,4vw,40px);padding-bottom:max(5vh,env(safe-area-inset-bottom))}
 #peak .peakMove i,#peak button{display:grid;place-content:center;box-sizing:border-box;width:var(--d);height:var(--d);border-radius:50%;border:3px solid #ffffffc9;background:#12234cbf;color:white;box-shadow:inset 0 -6px 0 #14234066,0 4px 0 #0c18388f;font-size:calc(var(--d)*.4);text-shadow:0 2px 0 #182043;font-style:normal;padding:0}
 #peak button{position:absolute;right:max(3vw,env(safe-area-inset-right));bottom:max(6vh,env(safe-area-inset-bottom));background:#067fadc9;font-size:clamp(11px,1.3vw,16px);line-height:1.2}
+#peak .peakMove i,#peak button{backdrop-filter:blur(4px);background-color:#14234feb;}
 #peak button:before{content:'▲';font-size:calc(var(--d)*.38)}
 #peak .peakBoost{right:calc(max(3vw,env(safe-area-inset-right)) + var(--d) + 2vw);background:#db5040dc;bottom:max(4vh,env(safe-area-inset-bottom))}
 #peak .peakBoost:before{content:'➤'}
